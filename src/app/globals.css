@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+:root {
+  --background: #faf8f5;
+  --foreground: #1c1917;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-serif: var(--font-serif);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+/* White + Sky + Golden Theme for Admin Dashboard (covers all opacity variants) */
+.admin-sky-theme [class*="bg-stone-950"] {
+  background-color: #f8fafc !important;
+}
+.admin-sky-theme [class*="bg-stone-900"] {
+  background-color: #ffffff !important;
+  box-shadow: 0 1px 3px rgba(14, 116, 144, 0.06);
+}
+.admin-sky-theme [class*="bg-stone-800"] {
+  background-color: #f0f9ff !important;
+}
+.admin-sky-theme [class*="border-stone-800"],
+.admin-sky-theme [class*="border-stone-700"] {
+  border-color: #bae6fd !important;
+}
+.admin-sky-theme .text-stone-100,
+.admin-sky-theme .text-stone-200 {
+  color: #0f172a !important;
+}
+.admin-sky-theme .text-stone-300 {
+  color: #334155 !important;
+}
+.admin-sky-theme .text-stone-400,
+.admin-sky-theme .text-stone-500 {
+  color: #475569 !important;
+}
+.admin-sky-theme [class*="text-[#e2c9a2]"],
+.admin-sky-theme .text-amber-200,
+.admin-sky-theme .text-amber-300,
+.admin-sky-theme .text-amber-400 {
+  color: #92400e !important;
+}
+.admin-sky-theme .text-emerald-300,
+.admin-sky-theme .text-emerald-400 {
+  color: #047857 !important;
+}
+.admin-sky-theme .text-sky-300,
+.admin-sky-theme .text-sky-400 {
+  color: #0369a1 !important;
+}
+.admin-sky-theme .text-blue-300,
+.admin-sky-theme .text-blue-400 {
+  color: #1d4ed8 !important;
+}
+.admin-sky-theme .text-purple-200,
+.admin-sky-theme .text-purple-300,
+.admin-sky-theme .text-indigo-300 {
+  color: #6d28d9 !important;
+}
+.admin-sky-theme .text-rose-200,
+.admin-sky-theme .text-rose-300,
+.admin-sky-theme .text-rose-400 {
+  color: #be123c !important;
+}
+.admin-sky-theme header {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  border-bottom-color: #bae6fd !important;
+}
+.admin-sky-theme [class*="bg-emerald-9"] {
+  background-color: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+}
+.admin-sky-theme [class*="bg-sky-9"] {
+  background-color: #f0f9ff !important;
+  border-color: #bae6fd !important;
+}
+.admin-sky-theme [class*="bg-blue-9"] {
+  background-color: #eff6ff !important;
+  border-color: #bfdbfe !important;
+}
+.admin-sky-theme [class*="bg-rose-9"] {
+  background-color: #fff1f2 !important;
+  border-color: #fecdd3 !important;
+}
+.admin-sky-theme [class*="bg-amber-9"] {
+  background-color: #fffbeb !important;
+  border-color: #fde68a !important;
+}
+.admin-sky-theme [class*="bg-purple-9"],
+.admin-sky-theme [class*="bg-indigo-9"] {
+  background-color: #f5f3ff !important;
+  border-color: #ddd6fe !important;
+}
+.admin-sky-theme input,
+.admin-sky-theme select,
+.admin-sky-theme textarea {
+  color: #0f172a !important;
+}
+.admin-sky-theme input::placeholder,
+.admin-sky-theme textarea::placeholder {
+  color: #94a3b8 !important;
+}
+.admin-sky-theme table {
+  min-width: 640px;
+}
