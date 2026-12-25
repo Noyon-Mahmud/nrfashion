@@ -8087,14 +8087,18 @@ export default function StandardAdminDashboard() {
       
       {/* 7. MODAL: EDIT PRODUCT DETAILS */}
       {editingProduct && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-stone-900 border border-stone-800 rounded-2xl w-full max-w-lg p-5 sm:p-6 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto text-xs">
-            <div className="flex items-center justify-between border-b border-stone-800 pb-3">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-sky-200 rounded-2xl w-full max-w-2xl p-5 sm:p-6 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto text-xs text-slate-800">
+            <div className="flex items-center justify-between border-b border-sky-100 pb-3">
               <div>
-                <span className="text-[10px] text-[#c5a880] uppercase font-mono">Edit Catalog Item</span>
-                <h3 className="font-serif text-lg font-medium text-stone-100">{editingProduct.name}</h3>
+                <span className="text-[10px] text-sky-600 uppercase font-mono font-semibold">Edit Catalog Item</span>
+                <h3 className="font-serif text-lg font-medium text-slate-900">{editingProduct.name}</h3>
               </div>
-              <button onClick={() => setEditingProduct(null)} className="text-stone-400 hover:text-stone-200">
+              <button
+                type="button"
+                onClick={() => setEditingProduct(null)}
+                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -8102,16 +8106,27 @@ export default function StandardAdminDashboard() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
+                const cleanedSizes = (editingProduct.sizes || [])
+                  .map((s) => s.trim())
+                  .filter(Boolean);
+                const cleanedLengths = (editingProduct.lengths || [])
+                  .map((l) => l.trim())
+                  .filter(Boolean);
+                const updatedProduct: Product = {
+                  ...editingProduct,
+                  sizes: cleanedSizes.length > 0 ? cleanedSizes : ["Free Size"],
+                  lengths: cleanedLengths.length > 0 ? cleanedLengths : undefined,
+                };
                 setProducts(
-                  products.map((p) => (p.id === editingProduct.id ? editingProduct : p))
+                  products.map((p) => (p.id === updatedProduct.id ? updatedProduct : p))
                 );
-                showToast(`Saved changes for ${editingProduct.name}`);
+                showToast(`Saved changes for ${updatedProduct.name}`);
                 setEditingProduct(null);
               }}
               className="space-y-3.5"
             >
               <div>
-                <label className="block text-stone-300 font-medium mb-1">Item Title</label>
+                <label className="block text-slate-700 font-medium mb-1">Item Title</label>
                 <input
                   type="text"
                   value={editingProduct.name}
@@ -8119,13 +8134,13 @@ export default function StandardAdminDashboard() {
                     setEditingProduct({ ...editingProduct, name: e.target.value })
                   }
                   required
-                  className="w-full px-3 py-2 bg-stone-950 border border-stone-800 rounded-xl text-stone-100 text-xs focus:border-[#c5a880] focus:outline-none"
+                  className="w-full px-3 py-2 bg-slate-50 border border-sky-200 rounded-xl text-slate-900 text-xs focus:border-sky-500 focus:outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-stone-300 font-medium mb-1">Category</label>
+                  <label className="block text-slate-700 font-medium mb-1">Category</label>
                   <select
                     value={editingProduct.category}
                     onChange={(e) => {
@@ -8139,7 +8154,7 @@ export default function StandardAdminDashboard() {
                         subCategory: firstSub,
                       });
                     }}
-                    className="w-full px-3 py-2 bg-stone-950 border border-stone-800 rounded-xl text-stone-200 text-xs focus:border-[#c5a880] focus:outline-none"
+                    className="w-full px-3 py-2 bg-slate-50 border border-sky-200 rounded-xl text-slate-900 text-xs focus:border-sky-500 focus:outline-none"
                   >
                     {customCategories.map((cat) => (
                       <option key={cat.id} value={cat.name}>
@@ -8150,7 +8165,7 @@ export default function StandardAdminDashboard() {
                 </div>
 
                 <div>
-                  <label className="block text-stone-300 font-medium mb-1">Sub-Category</label>
+                  <label className="block text-slate-700 font-medium mb-1">Sub-Category</label>
                   {(() => {
                     const subs =
                       customCategories.find((c) => c.name === editingProduct.category)
@@ -8165,7 +8180,7 @@ export default function StandardAdminDashboard() {
                               subCategory: e.target.value || undefined,
                             })
                           }
-                          className="w-full px-3 py-2 bg-stone-950 border border-stone-800 rounded-xl text-stone-200 text-xs focus:border-[#c5a880] focus:outline-none"
+                          className="w-full px-3 py-2 bg-slate-50 border border-sky-200 rounded-xl text-slate-900 text-xs focus:border-sky-500 focus:outline-none"
                         >
                           <option value="">-- Select Sub-Category --</option>
                           {subs.map((s) => (
@@ -8187,28 +8202,28 @@ export default function StandardAdminDashboard() {
                           })
                         }
                         placeholder="Sub-category"
-                        className="w-full px-3 py-2 bg-stone-950 border border-stone-800 rounded-xl text-stone-100 text-xs focus:border-[#c5a880] focus:outline-none"
+                        className="w-full px-3 py-2 bg-slate-50 border border-sky-200 rounded-xl text-slate-900 text-xs focus:border-sky-500 focus:outline-none"
                       />
                     );
                   })()}
                 </div>
 
                 <div>
-                  <label className="block text-stone-300 font-medium mb-1">Fabric Type</label>
+                  <label className="block text-slate-700 font-medium mb-1">Fabric Type</label>
                   <input
                     type="text"
                     value={editingProduct.fabric}
                     onChange={(e) =>
                       setEditingProduct({ ...editingProduct, fabric: e.target.value })
                     }
-                    className="w-full px-3 py-2 bg-stone-950 border border-stone-800 rounded-xl text-stone-100 text-xs focus:border-[#c5a880] focus:outline-none"
+                    className="w-full px-3 py-2 bg-slate-50 border border-sky-200 rounded-xl text-slate-900 text-xs focus:border-sky-500 focus:outline-none"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-stone-300 font-medium mb-1">Selling Price (৳)</label>
+                  <label className="block text-slate-700 font-medium mb-1">Selling Price (৳)</label>
                   <input
                     type="number"
                     value={editingProduct.price}
@@ -8219,12 +8234,12 @@ export default function StandardAdminDashboard() {
                       })
                     }
                     required
-                    className="w-full px-3 py-2 bg-stone-950 border border-stone-800 rounded-xl text-stone-100 text-xs focus:border-[#c5a880] focus:outline-none font-mono"
+                    className="w-full px-3 py-2 bg-slate-50 border border-sky-200 rounded-xl text-slate-900 text-xs focus:border-sky-500 focus:outline-none font-mono"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-stone-300 font-medium mb-1">Making Cost (৳)</label>
+                  <label className="block text-slate-700 font-medium mb-1">Making Cost (৳)</label>
                   <input
                     type="number"
                     value={editingProduct.costPrice ?? ""}
@@ -8235,12 +8250,12 @@ export default function StandardAdminDashboard() {
                       })
                     }
                     placeholder="COGS"
-                    className="w-full px-3 py-2 bg-stone-950 border border-stone-800 rounded-xl text-emerald-300 text-xs focus:border-[#c5a880] focus:outline-none font-mono"
+                    className="w-full px-3 py-2 bg-slate-50 border border-sky-200 rounded-xl text-emerald-700 text-xs focus:border-sky-500 focus:outline-none font-mono"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-stone-300 font-medium mb-1">Total Stock</label>
+                  <label className="block text-slate-700 font-medium mb-1">Total Stock</label>
                   <input
                     type="number"
                     value={editingProduct.stock}
@@ -8252,7 +8267,103 @@ export default function StandardAdminDashboard() {
                         status: st > 10 ? "In Stock" : st > 0 ? "Low Stock" : "Out of Stock",
                       });
                     }}
-                    className="w-full px-3 py-2 bg-stone-950 border border-stone-800 rounded-xl text-stone-100 text-xs focus:border-[#c5a880] focus:outline-none"
+                    className="w-full px-3 py-2 bg-slate-50 border border-sky-200 rounded-xl text-slate-900 text-xs focus:border-sky-500 focus:outline-none font-mono"
+                  />
+                </div>
+              </div>
+
+              {/* Edit Sizes & Lengths (Synced 1:1 with Storefront) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-slate-50 border border-sky-200 rounded-xl">
+                <div className="space-y-1.5">
+                  <label className="block text-slate-700 font-medium">
+                    সাইজ / Sizes (১ ক্লিকে বাছাই করুন বা লিখুন)
+                  </label>
+                  <div className="flex flex-wrap gap-1">
+                    {["Free Size", "S", "M", "L", "XL", "XXL", "Standard (185x75cm)"].map((sz) => {
+                      const currentList = (editingProduct.sizes || []).map((s) => s.trim()).filter(Boolean);
+                      const active = currentList.includes(sz);
+                      return (
+                        <button
+                          key={sz}
+                          type="button"
+                          onClick={() => {
+                            const next = active
+                              ? currentList.filter((s) => s !== sz)
+                              : [...currentList, sz];
+                            setEditingProduct({
+                              ...editingProduct,
+                              sizes: next,
+                            });
+                          }}
+                          className={`px-2 py-0.5 rounded-full text-[10px] border cursor-pointer transition ${
+                            active
+                              ? "bg-sky-600 text-white border-sky-600 font-medium"
+                              : "bg-white text-slate-600 border-sky-200 hover:border-sky-400"
+                          }`}
+                        >
+                          {sz}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <input
+                    type="text"
+                    value={(editingProduct.sizes || []).join(", ")}
+                    onChange={(e) =>
+                      setEditingProduct({
+                        ...editingProduct,
+                        sizes: e.target.value.split(",").map((s) => s.trim()),
+                      })
+                    }
+                    placeholder="Free Size, S, M, L, XL"
+                    className="w-full px-3 py-1.5 bg-white border border-sky-200 rounded-xl text-slate-900 focus:border-sky-500 focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-slate-700 font-medium">
+                    লম্বা / Length (অপশনাল)
+                  </label>
+                  <div className="flex flex-wrap gap-1">
+                    {['48"', '50"', '52"', '54"', '56"', '58"'].map((ln) => {
+                      const currentList = (editingProduct.lengths || []).map((s) => s.trim()).filter(Boolean);
+                      const active = currentList.includes(ln);
+                      return (
+                        <button
+                          key={ln}
+                          type="button"
+                          onClick={() => {
+                            const next = active
+                              ? currentList.filter((s) => s !== ln)
+                              : [...currentList, ln];
+                            setEditingProduct({
+                              ...editingProduct,
+                              lengths: next,
+                            });
+                          }}
+                          className={`px-2 py-0.5 rounded-full text-[10px] border cursor-pointer transition ${
+                            active
+                              ? "bg-amber-600 text-white border-amber-600 font-medium"
+                              : "bg-white text-slate-600 border-sky-200 hover:border-amber-400"
+                          }`}
+                        >
+                          {ln}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <input
+                    type="text"
+                    value={(editingProduct.lengths || []).join(", ")}
+                    onChange={(e) =>
+                      setEditingProduct({
+                        ...editingProduct,
+                        lengths: e.target.value
+                          ? e.target.value.split(",").map((s) => s.trim())
+                          : [],
+                      })
+                    }
+                    placeholder='50", 52", 54", 56"'
+                    className="w-full px-3 py-1.5 bg-white border border-sky-200 rounded-xl text-slate-900 focus:border-sky-500 focus:outline-none"
                   />
                 </div>
               </div>
@@ -8488,17 +8599,17 @@ export default function StandardAdminDashboard() {
                 ))}
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-stone-800">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-sky-100">
                 <button
                   type="button"
                   onClick={() => setEditingProduct(null)}
-                  className="px-4 py-2 text-stone-400 hover:text-stone-200"
+                  className="px-4 py-2 text-slate-600 hover:text-slate-900 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#c5a880] to-[#d4af37] text-stone-950 font-medium text-xs hover:brightness-105"
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-sky-600 to-amber-500 text-white font-semibold text-xs hover:brightness-105 cursor-pointer"
                 >
                   Save Changes
                 </button>
