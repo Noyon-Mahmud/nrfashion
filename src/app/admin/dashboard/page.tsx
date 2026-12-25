@@ -3295,8 +3295,40 @@ export default function StandardAdminDashboard() {
                             <span className="text-[10px] text-stone-400 font-mono">{o.phone}</span>
                           </td>
                           <td className="py-3 px-3">
-                            <span className="text-stone-200 font-medium block">{o.item}</span>
-                            <span className="text-[10px] text-[#e2c9a2] font-mono">{o.variant}</span>
+                            {(() => {
+                              const baseName = o.item.replace(/\s*\(\+\d+\s*more\)$/i, "").trim().toLowerCase();
+                              const matchedProd = products.find(
+                                (p) =>
+                                  p.name.trim().toLowerCase() === baseName ||
+                                  baseName.includes(p.name.trim().toLowerCase()) ||
+                                  p.name.trim().toLowerCase().includes(baseName)
+                              );
+                              return (
+                                <div className="flex items-center gap-2.5">
+                                  <div className="w-10 h-12 rounded-lg overflow-hidden bg-slate-100 border border-sky-200/80 shrink-0 shadow-xs">
+                                    {matchedProd?.image ? (
+                                      <img
+                                        src={matchedProd.image}
+                                        alt={o.item}
+                                        className="w-full h-full object-cover"
+                                      />
+                                    ) : (
+                                      <div className="w-full h-full flex items-center justify-center text-slate-400">
+                                        <ShoppingBag className="w-4 h-4" />
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <span className="text-stone-200 font-medium block truncate max-w-[200px]">
+                                      {o.item}
+                                    </span>
+                                    <span className="text-[10px] text-[#e2c9a2] font-mono block truncate max-w-[200px]">
+                                      {o.variant}
+                                    </span>
+                                  </div>
+                                </div>
+                              );
+                            })()}
                           </td>
                           <td className="py-3 px-3">
                             <span
@@ -4086,18 +4118,66 @@ export default function StandardAdminDashboard() {
                                 </div>
                               </td>
 
-                              {/* Item & Sizing */}
+                              {/* Item & Sizing with Product Thumbnail */}
                               <td className="py-3.5 px-4">
-                                <span className="text-stone-200 font-medium">{o.item}</span>
-                                <div className="text-[10px] text-[#e2c9a2] font-mono mt-0.5">
-                                  {o.variant}
-                                </div>
-                                {o.tailoringNote && (
-                                  <div className="text-[10px] text-amber-300 flex items-center gap-1 mt-0.5">
-                                    <Scissors className="w-2.5 h-2.5 shrink-0" />
-                                    <span>{o.tailoringNote}</span>
-                                  </div>
-                                )}
+                                {(() => {
+                                  const baseName = o.item.replace(/\s*\(\+\d+\s*more\)$/i, "").trim().toLowerCase();
+                                  const matchedProd = products.find(
+                                    (p) =>
+                                      p.name.trim().toLowerCase() === baseName ||
+                                      baseName.includes(p.name.trim().toLowerCase()) ||
+                                      p.name.trim().toLowerCase().includes(baseName)
+                                  );
+                                  const variantParts = (o.variant || "")
+                                    .split("|")
+                                    .map((v) => v.trim())
+                                    .filter(Boolean);
+                                  return (
+                                    <div className="flex items-start gap-3">
+                                      <div className="relative w-12 h-14 rounded-xl overflow-hidden bg-slate-100 border border-sky-200/80 shrink-0 shadow-xs">
+                                        {matchedProd?.image ? (
+                                          <img
+                                            src={matchedProd.image}
+                                            alt={o.item}
+                                            className="w-full h-full object-cover"
+                                          />
+                                        ) : (
+                                          <div className="w-full h-full flex items-center justify-center text-slate-400">
+                                            <ShoppingBag className="w-4 h-4" />
+                                          </div>
+                                        )}
+                                      </div>
+                                      <div className="min-w-0 space-y-1">
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                          <span className="text-stone-200 font-semibold leading-snug">
+                                            {o.item}
+                                          </span>
+                                          {matchedProd?.category && (
+                                            <span className="px-1.5 py-0.5 rounded-md bg-sky-500/10 border border-sky-500/20 text-sky-400 text-[9px] font-medium">
+                                              {matchedProd.category}
+                                            </span>
+                                          )}
+                                        </div>
+                                        <div className="space-y-0.5">
+                                          {variantParts.map((part, pIdx) => (
+                                            <div
+                                              key={pIdx}
+                                              className="text-[10px] text-[#e2c9a2] font-mono leading-relaxed"
+                                            >
+                                              {variantParts.length > 1 ? `• ${part}` : part}
+                                            </div>
+                                          ))}
+                                        </div>
+                                        {o.tailoringNote && (
+                                          <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/25 text-[10px] text-amber-300 mt-0.5">
+                                            <Scissors className="w-2.5 h-2.5 shrink-0" />
+                                            <span>{o.tailoringNote}</span>
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                  );
+                                })()}
                               </td>
 
                               {/* Payment & COD Amount */}

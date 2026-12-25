@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Check, CheckCircle2, Copy, MessageCircle, X } from "lucide-react";
+import { Check, CheckCircle2, Copy, MessageCircle, PackageCheck, Sparkles, Truck, X } from "lucide-react";
 import { CartItem, formatBdWhatsAppUrl } from "@/lib/storeData";
 
 interface CheckoutModalProps {
@@ -313,66 +313,207 @@ interface OrderConfirmedModalProps {
 }
 
 export function OrderConfirmedModal({ order, supportPhone, onClose }: OrderConfirmedModalProps) {
+  const [copiedId, setCopiedId] = useState(false);
+
   if (!order) return null;
 
+  const handleCopyId = () => {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(order.id).catch(() => {});
+      setCopiedId(true);
+      setTimeout(() => setCopiedId(false), 1800);
+    }
+  };
+
+  const confettiDots = [
+    { left: "10%", delay: "0s", color: "#10B981", size: 8 },
+    { left: "22%", delay: "0.18s", color: "#D4AF37", size: 10 },
+    { left: "34%", delay: "0.08s", color: "#0EA5E9", size: 7 },
+    { left: "48%", delay: "0.24s", color: "#F59E0B", size: 9 },
+    { left: "62%", delay: "0.12s", color: "#10B981", size: 8 },
+    { left: "75%", delay: "0.28s", color: "#EC4899", size: 7 },
+    { left: "88%", delay: "0.05s", color: "#D4AF37", size: 10 },
+  ];
+
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white border border-[#E7E2DA] w-full max-w-md p-6 text-center space-y-4 shadow-2xl text-xs">
-        <div className="w-12 h-12 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center mx-auto text-emerald-700">
-          <CheckCircle2 className="w-6 h-6" />
-        </div>
-        <div>
-          <span className="text-[10px] uppercase tracking-widest text-emerald-700 font-semibold">
-            Order Received Successfully
-          </span>
-          <h3 className="font-serif text-xl font-medium text-[#1C1917] mt-1">
-            Thank You, {order.customerName}!
-          </h3>
-          <p className="text-[#57534E] mt-1">
-            Your Order ID is <strong className="text-[#1C1917] font-mono">#{order.id}</strong>
-          </p>
+    <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+      <style>{`
+        @keyframes nrSuccessPop {
+          0% { opacity: 0; transform: scale(0.86) translateY(16px); }
+          65% { opacity: 1; transform: scale(1.02) translateY(-2px); }
+          100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        @keyframes nrCheckDraw {
+          0% { stroke-dashoffset: 48; }
+          100% { stroke-dashoffset: 0; }
+        }
+        @keyframes nrRingPulse {
+          0% { transform: scale(0.85); opacity: 0.7; }
+          100% { transform: scale(1.55); opacity: 0; }
+        }
+        @keyframes nrConfettiFall {
+          0% { transform: translateY(-16px) rotate(0deg) scale(0.6); opacity: 0; }
+          20% { opacity: 1; }
+          100% { transform: translateY(120px) rotate(320deg) scale(1); opacity: 0; }
+        }
+      `}</style>
+
+      <div
+        className="relative bg-white border border-[#E7E2DA] rounded-2xl w-full max-w-md overflow-hidden shadow-2xl text-xs"
+        style={{ animation: "nrSuccessPop 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards" }}
+      >
+        {/* Top Celebration Header with Confetti */}
+        <div className="relative bg-gradient-to-b from-emerald-50 via-[#FAF8F5] to-white px-6 pt-8 pb-5 text-center overflow-hidden">
+          {confettiDots.map((dot, idx) => (
+            <span
+              key={idx}
+              className="pointer-events-none absolute top-0 rounded-full"
+              style={{
+                left: dot.left,
+                width: dot.size,
+                height: dot.size,
+                backgroundColor: dot.color,
+                animation: `nrConfettiFall 2.2s ease-out ${dot.delay} infinite`,
+              }}
+            />
+          ))}
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="absolute top-3 right-3 p-1.5 rounded-full text-[#78716C] hover:text-[#1C1917] hover:bg-black/5 transition cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+
+          {/* Animated Pulse Ring + Drawn Checkmark */}
+          <div className="relative w-20 h-20 mx-auto flex items-center justify-center">
+            <span
+              className="absolute inset-0 rounded-full bg-emerald-400/30"
+              style={{ animation: "nrRingPulse 1.8s ease-out infinite" }}
+            />
+            <span
+              className="absolute inset-1.5 rounded-full bg-emerald-400/20"
+              style={{ animation: "nrRingPulse 1.8s ease-out 0.45s infinite" }}
+            />
+            <div className="relative w-16 h-16 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 shadow-lg shadow-emerald-500/30 flex items-center justify-center">
+              <svg className="w-9 h-9 text-white" viewBox="0 0 36 36" fill="none">
+                <path
+                  d="M9 18.5L15.2 24.5L27 12"
+                  stroke="currentColor"
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeDasharray="48"
+                  strokeDashoffset="48"
+                  style={{ animation: "nrCheckDraw 0.65s ease-out 0.2s forwards" }}
+                />
+              </svg>
+            </div>
+          </div>
+
+          <div className="mt-4 space-y-1">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100/80 text-emerald-800 text-[10px] uppercase tracking-[0.2em] font-semibold">
+              <Sparkles className="w-3 h-3" />
+              <span>Order Confirmed!</span>
+            </div>
+            <h3 className="font-serif text-2xl font-medium text-[#1C1917] pt-1">
+              Thank You, {order.customerName}!
+            </h3>
+            <p className="text-[#57534E] text-[11px]">
+              আপনার অর্ডারটি সফলভাবে গৃহীত হয়েছে। শীঘ্রই আমাদের টিম কনফার্ম করবে।
+            </p>
+          </div>
         </div>
 
-        <div className="p-3.5 bg-[#FAF8F5] border border-[#E7E2DA] text-left space-y-1">
-          <div className="text-[#44403C]">
-            Items: <strong>{order.itemsSummary}</strong>
+        {/* Order Details Card */}
+        <div className="px-6 pb-6 space-y-4">
+          <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E7E2DA]">
+            <div className="text-left">
+              <span className="text-[10px] uppercase tracking-wider text-[#78716C] block">
+                Order Tracking ID
+              </span>
+              <strong className="text-sm text-[#1C1917] font-mono">#{order.id}</strong>
+            </div>
+            <button
+              type="button"
+              onClick={handleCopyId}
+              className="px-2.5 py-1.5 rounded-lg bg-white border border-[#E7E2DA] hover:border-[#9A7B4F] text-[#44403C] text-[11px] font-medium flex items-center gap-1 transition cursor-pointer"
+            >
+              {copiedId ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  <span className="text-emerald-700">Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5 text-[#9A7B4F]" />
+                  <span>Copy ID</span>
+                </>
+              )}
+            </button>
           </div>
-          <div className="text-[#44403C]">
-            Total Bill: <strong className="font-serif">৳ {order.total.toLocaleString()}</strong>
-          </div>
-          <div className="text-[#9A7B4F]">
-            Cash on Delivery Due:{" "}
-            <strong className="font-serif">৳ {order.codDue.toLocaleString()}</strong>
-          </div>
-        </div>
 
-        <div className="flex flex-col sm:flex-row gap-2 pt-1">
-          <a
-            href={formatBdWhatsAppUrl(
-              supportPhone,
-              `আসসালামু আলাইকুম NR Fashion, আমি ওয়েবসাইটে #${order.id} অর্ডার করেছি (${order.itemsSummary})।`
-            )}
-            target="_blank"
-            rel="noreferrer"
-            className="flex-1 py-2.5 px-4 bg-emerald-700 hover:bg-emerald-800 text-white font-medium flex items-center justify-center gap-1.5"
+          <div className="p-4 rounded-xl bg-gradient-to-br from-[#FAF8F5] to-[#F3EFE8]/70 border border-[#E7E2DA] text-left space-y-2">
+            <div className="flex items-start gap-2 text-[#44403C]">
+              <PackageCheck className="w-4 h-4 text-[#9A7B4F] shrink-0 mt-0.5" />
+              <div>
+                <span className="text-[10px] uppercase tracking-wider text-[#78716C] block">
+                  Ordered Items
+                </span>
+                <strong className="text-[#1C1917] text-xs">{order.itemsSummary}</strong>
+              </div>
+            </div>
+            <div className="pt-2 border-t border-[#E7E2DA] grid grid-cols-2 gap-2">
+              <div>
+                <span className="text-[10px] text-[#78716C] block">Total Bill</span>
+                <strong className="font-serif text-base text-[#1C1917]">
+                  ৳ {order.total.toLocaleString()}
+                </strong>
+              </div>
+              <div className="text-right">
+                <span className="text-[10px] text-[#78716C] block">Cash on Delivery Due</span>
+                <strong className="font-serif text-base text-[#9A7B4F]">
+                  ৳ {order.codDue.toLocaleString()}
+                </strong>
+              </div>
+            </div>
+            <div className="pt-2 border-t border-[#E7E2DA] flex items-center gap-1.5 text-[11px] text-emerald-800">
+              <Truck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+              <span>Estimated Express Delivery: 24–48 Hours across Bangladesh</span>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <a
+              href={formatBdWhatsAppUrl(
+                supportPhone,
+                `আসসালামু আলাইকুম NR Fashion, আমি ওয়েবসাইটে #${order.id} অর্ডার করেছি (${order.itemsSummary})।`
+              )}
+              target="_blank"
+              rel="noreferrer"
+              className="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold flex items-center justify-center gap-1.5 shadow-sm transition"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>Confirm on WhatsApp</span>
+            </a>
+            <Link
+              href={`/track-order?id=${encodeURIComponent(order.id)}`}
+              className="flex-1 py-2.5 px-4 rounded-xl bg-[#1C1917] hover:bg-black text-white font-semibold flex items-center justify-center transition"
+            >
+              Track Order →
+            </Link>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full text-center text-[11px] text-[#78716C] hover:text-[#1C1917] underline cursor-pointer pt-1"
           >
-            <MessageCircle className="w-4 h-4" />
-            <span>Send on WhatsApp</span>
-          </a>
-          <Link
-            href={`/track-order?id=${encodeURIComponent(order.id)}`}
-            className="flex-1 py-2.5 px-4 border border-[#1C1917] text-[#1C1917] hover:bg-[#1C1917] hover:text-white font-semibold flex items-center justify-center transition"
-          >
-            Track Order
-          </Link>
+            Continue Shopping
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="text-[11px] text-[#78716C] hover:text-[#1C1917] underline cursor-pointer"
-        >
-          Continue Shopping
-        </button>
       </div>
     </div>
   );
