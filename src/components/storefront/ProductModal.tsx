@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
-import { ArrowLeft, MessageCircle, Minus, Phone, Plus, Ruler, Scissors, X } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, MessageCircle, Minus, Phone, Plus, Ruler, Scissors, X } from "lucide-react";
 import { formatBdWhatsAppUrl, LENGTH_FIT_GUIDE, ProductReview, StoreProduct } from "@/lib/storeData";
 import { ProductReviewsSection } from "@/components/storefront/ProductReviewsSection";
 
@@ -57,16 +57,19 @@ export function ProductModal({
   defaultReviewerName = "",
   onReviewAdded,
 }: ProductModalProps) {
-  const [activeImage, setActiveImage] = useState<string>(product.image);
-  useEffect(() => {
-    setActiveImage(product.image);
-  }, [product.id, product.image]);
-
   const galleryImages: string[] = [];
   if (product.image && !galleryImages.includes(product.image)) galleryImages.push(product.image);
   for (const img of product.images || []) {
     if (img && !galleryImages.includes(img)) galleryImages.push(img);
   }
+
+  const [activeIdx, setActiveIdx] = useState<number>(0);
+  useEffect(() => {
+    setActiveIdx(0);
+  }, [product.id, product.image]);
+
+  const safeIdx = activeIdx < galleryImages.length ? activeIdx : 0;
+  const activeImage = galleryImages[safeIdx] || product.image;
 
   const activeColorObj = product.colors.find((c) => c.name === selColor);
   const activeUnitPrice = activeColorObj?.price ?? product.price;
@@ -97,17 +100,40 @@ export function ProductModal({
       </div>
 
       <div className="w-full max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-12 md:items-start">
-          <div className="md:col-span-5 bg-[#FAF8F5] flex flex-col">
-            <div className="aspect-[3/4] bg-[#F3EFE8] relative w-full max-h-[580px] overflow-hidden">
+        <div className="grid grid-cols-1 md:grid-cols-12 md:items-start gap-2 md:gap-6 md:p-6">
+          <div className="md:col-span-5 bg-[#FAF8F5] md:bg-transparent flex flex-col gap-3">
+            <div className="aspect-[3/4] bg-[#F3EFE8] relative w-full max-h-[580px] overflow-hidden md:rounded-xl md:border md:border-[#E7E2DA] shadow-xs">
               <Image
                 src={activeImage || product.image}
-                alt={product.name}
+                alt={`${product.name} - View ${safeIdx + 1}`}
                 fill
                 sizes="(max-width: 768px) 100vw, 480px"
                 unoptimized={(activeImage || product.image).startsWith("data:") || (activeImage || product.image).startsWith("/api/")}
                 className="object-cover"
               />
+              {galleryImages.length > 1 && (
+                <>
+                  <span className="absolute top-3 left-3 px-2.5 py-1 bg-white/90 text-[#1C1917] rounded text-[10px] font-mono font-semibold border border-[#E7E2DA]">
+                    {safeIdx + 1} / {galleryImages.length}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveIdx((prev) => (prev - 1 + galleryImages.length) % galleryImages.length)}
+                    aria-label="Previous image"
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-[#1C1917] shadow-md border border-[#E7E2DA] flex items-center justify-center transition cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveIdx((prev) => (prev + 1) % galleryImages.length)}
+                    aria-label="Next image"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-[#1C1917] shadow-md border border-[#E7E2DA] flex items-center justify-center transition cursor-pointer"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </>
+              )}
               <button
                 type="button"
                 onClick={onClose}
@@ -117,23 +143,23 @@ export function ProductModal({
               </button>
             </div>
             {galleryImages.length > 1 && (
-              <div className="p-2.5 flex items-center gap-2 overflow-x-auto border-t border-[#E7E2DA] bg-white">
+              <div className="px-3 pb-3 md:p-0 grid grid-cols-5 sm:grid-cols-6 gap-2">
                 {galleryImages.map((imgUrl, idx) => (
                   <button
-                    key={imgUrl}
+                    key={`${imgUrl}-${idx}`}
                     type="button"
-                    onClick={() => setActiveImage(imgUrl)}
-                    className={`relative w-14 h-16 shrink-0 overflow-hidden border cursor-pointer transition ${
-                      activeImage === imgUrl
-                        ? "border-[#1C1917] ring-1 ring-[#1C1917]"
-                        : "border-[#E7E2DA] hover:border-[#B59461]"
+                    onClick={() => setActiveIdx(idx)}
+                    className={`relative aspect-[4/5] rounded-lg overflow-hidden cursor-pointer transition ${
+                      idx === safeIdx
+                        ? "ring-2 ring-[#1C1917] ring-offset-1 border border-[#1C1917]"
+                        : "border border-[#E7E2DA] opacity-80 hover:opacity-100 hover:border-[#B59461]"
                     }`}
                   >
                     <Image
                       src={imgUrl}
                       alt={`${product.name} ${idx + 1}`}
                       fill
-                      sizes="60px"
+                      sizes="80px"
                       unoptimized={imgUrl.startsWith("data:") || imgUrl.startsWith("/api/")}
                       className="object-cover"
                     />
