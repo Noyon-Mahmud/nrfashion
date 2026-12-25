@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, ShieldCheck, ShoppingBag, Star } from "lucide-react";
+import { ArrowRight, CheckCircle2, ShieldCheck, ShoppingBag, Sparkles, Star } from "lucide-react";
 import {
   calculateCartComboDiscount,
   CartItem,
@@ -680,7 +680,11 @@ export default function EuropeanLuxuryStorefront() {
         announcementText={announcementText}
         setActiveCategory={(cat) => {
           setActiveCategory(cat);
-          document.getElementById("collection")?.scrollIntoView({ behavior: "smooth" });
+          if (cat === "All") {
+            document.getElementById("new-arrivals")?.scrollIntoView({ behavior: "smooth" });
+          } else {
+            document.getElementById("collection")?.scrollIntoView({ behavior: "smooth" });
+          }
         }}
         setActiveSubCategory={setActiveSubCategory}
         searchQuery={searchQuery}
@@ -729,6 +733,76 @@ export default function EuropeanLuxuryStorefront() {
           }
         }}
       />
+
+      {/* NEW ARRIVALS SECTION — AUTOMATICALLY SHOWS NEWEST PRODUCTS FIRST */}
+      {products.length > 0 && (
+        <section
+          id="new-arrivals"
+          className="border-y border-[#E7E2DA] bg-gradient-to-b from-[#FAF8F5] via-white to-[#FAF8F5]"
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E7E2DA] pb-5">
+              <div className="space-y-1.5">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200/80 text-[10px] uppercase tracking-[0.22em] text-[#9A7B4F] font-semibold">
+                  <Sparkles className="w-3 h-3 text-[#B59461]" />
+                  <span>Just Landed • Latest Drops</span>
+                </div>
+                <div className="flex flex-wrap items-baseline gap-2.5">
+                  <h2 className="font-serif text-2xl sm:text-3xl font-normal text-[#1C1917]">
+                    New Arrivals
+                  </h2>
+                  <span className="text-xs text-[#78716C] font-medium">
+                    (নতুন কালেকশন)
+                  </span>
+                </div>
+                <p className="text-xs text-[#57534E]">
+                  সর্বশেষ যুক্ত হওয়া নতুন ডিজাইনগুলো সবার আগে এখানে দেখুন।
+                </p>
+              </div>
+
+              <a
+                href="#collection"
+                className="inline-flex items-center gap-2 self-start sm:self-auto px-5 py-2.5 rounded-full bg-[#1C1917] hover:bg-black text-[#FAF8F5] text-[11px] uppercase tracking-[0.16em] font-semibold transition shadow-xs"
+              >
+                <span>View All Collection</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </a>
+            </div>
+
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+              {products.slice(0, 8).map((p) => {
+                const revs = showProductReviews
+                  ? productReviews.filter((r) => r.productId === p.id && r.isApproved)
+                  : [];
+                const avg =
+                  revs.length > 0
+                    ? revs.reduce((s, r) => s + r.rating, 0) / revs.length
+                    : 0;
+                return (
+                  <div key={`new-${p.id}`} className="relative">
+                    <span className="pointer-events-none absolute top-2.5 left-2.5 z-10 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#1C1917] to-[#9A7B4F] text-[#FAF8F5] text-[9px] uppercase tracking-[0.18em] font-bold shadow-sm">
+                      NEW
+                    </span>
+                    <ProductCard
+                      product={p}
+                      isSaved={wishlistIds.includes(p.id)}
+                      selectedColorName={cardColors[p.id]}
+                      onSelectColor={(colorName) =>
+                        setCardColors((prev) => ({ ...prev, [p.id]: colorName }))
+                      }
+                      onToggleWishlist={() => toggleWishlist(p.id, p.name)}
+                      onOpenModal={() => openProductModal(p)}
+                      onQuickAdd={() => addSingleProductToCart(p, false)}
+                      reviewCount={revs.length}
+                      averageRating={avg}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* CURATED COLLECTION GRID */}
       <section id="collection" className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-6">
