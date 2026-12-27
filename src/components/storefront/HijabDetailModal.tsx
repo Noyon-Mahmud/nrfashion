@@ -146,28 +146,22 @@ export function HijabDetailModal({
   const whatsappMessage = `Assalamu Alaikum! I want to order "${product.name}" (Shade: ${selColor}, Size: ${selSize}, Qty: ${selQty}) — Total ৳${(activeUnitPrice * selQty).toLocaleString()}.`;
 
   return (
-    <div className="fixed inset-0 z-50 bg-white overflow-y-auto">
-      {/* FULL-PAGE STICKY TOP BAR */}
-      <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-xs border-b border-[#E7E2DA] px-4 sm:px-8 py-3 flex items-center justify-between">
-        <button
-          type="button"
-          onClick={onClose}
-          className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] font-medium text-[#57534E] hover:text-[#1C1917] transition cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to Collection</span>
-        </button>
-        <div className="hidden sm:block text-[10px] uppercase tracking-[0.24em] text-[#9A7B4F] font-semibold">
-          {product.category} {product.subCategory ? `• ${product.subCategory}` : ""}
+    <div className="bg-white min-h-[70vh]">
+      {/* BREADCRUMB / BACK BAR BELOW MAIN HEADER */}
+      <div className="bg-[#FAF8F5] border-b border-[#E7E2DA] px-4 sm:px-8 py-3">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] font-medium text-[#57534E] hover:text-[#1C1917] transition cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Collection</span>
+          </button>
+          <div className="hidden sm:block text-[10px] uppercase tracking-[0.24em] text-[#9A7B4F] font-semibold">
+            {product.category} {product.subCategory ? `• ${product.subCategory}` : ""}
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="p-1.5 rounded-full hover:bg-[#FAF8F5] text-[#57534E] hover:text-[#1C1917] transition cursor-pointer"
-          aria-label="Close Product Page"
-        >
-          <X className="w-5 h-5" />
-        </button>
       </div>
 
       <div className="w-full max-w-7xl mx-auto">

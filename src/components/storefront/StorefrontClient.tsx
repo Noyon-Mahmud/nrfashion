@@ -346,6 +346,7 @@ export default function StorefrontClient({
         window.history.pushState({ productId: prod.id }, "", targetPath);
       }
       document.title = `${prod.name} | ${storeName}`;
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
@@ -742,12 +743,17 @@ export default function StorefrontClient({
         storeLogoUrl={storeLogoUrl}
         announcementText={announcementText}
         setActiveCategory={(cat) => {
-          setActiveCategory(cat);
-          if (cat === "All") {
-            document.getElementById("new-arrivals")?.scrollIntoView({ behavior: "smooth" });
-          } else {
-            document.getElementById("collection")?.scrollIntoView({ behavior: "smooth" });
+          if (selectedProduct) {
+            closeProductModal();
           }
+          setActiveCategory(cat);
+          setTimeout(() => {
+            if (cat === "All") {
+              document.getElementById("new-arrivals")?.scrollIntoView({ behavior: "smooth" });
+            } else {
+              document.getElementById("collection")?.scrollIntoView({ behavior: "smooth" });
+            }
+          }, 60);
         }}
         setActiveSubCategory={setActiveSubCategory}
         searchQuery={searchQuery}
@@ -765,6 +771,75 @@ export default function StorefrontClient({
         onOpenAuth={() => setIsAuthOpen(true)}
       />
 
+      {selectedProduct ? (
+        isHijabOrEssential(selectedProduct) ? (
+          <HijabDetailModal
+            product={selectedProduct}
+            supportPhone={supportPhone}
+            deliveryInside={deliveryInside}
+            deliveryOutside={deliveryOutside}
+            freeDeliveryThreshold={freeDeliveryThreshold}
+            isSaved={wishlistIds.includes(selectedProduct.id)}
+            wearWithProducts={hijabAtelierProducts
+              .filter((item) => item.id !== selectedProduct.id)
+              .slice(0, 4)}
+            selColor={selColor}
+            setSelColor={setSelColor}
+            selSize={selSize}
+            setSelSize={setSelSize}
+            selQty={selQty}
+            setSelQty={setSelQty}
+            onClose={closeProductModal}
+            onAddToBag={handleAddToBag}
+            onBuyNow={handleBuyNowFromModal}
+            onToggleWishlist={() => toggleWishlist(selectedProduct.id, selectedProduct.name)}
+            onSelectProduct={(item) => openProductModal(item)}
+            reviews={productReviews}
+            showReviews={showProductReviews}
+            defaultReviewerName={customerUser?.name || ""}
+            onReviewAdded={(rev) => {
+              setProductReviews((prev) => [rev, ...prev]);
+              showToast("Thank you! Your review has been posted.");
+            }}
+          />
+        ) : (
+          <ProductModal
+            product={selectedProduct}
+            supportPhone={supportPhone}
+            similarProducts={products
+              .filter(
+                (item) =>
+                  item.id !== selectedProduct.id &&
+                  item.category === selectedProduct.category
+              )
+              .slice(0, 4)}
+            selColor={selColor}
+            setSelColor={setSelColor}
+            selSize={selSize}
+            setSelSize={setSelSize}
+            selLength={selLength}
+            setSelLength={setSelLength}
+            selQty={selQty}
+            setSelQty={setSelQty}
+            selTailoring={selTailoring}
+            setSelTailoring={setSelTailoring}
+            showFitGuide={showFitGuide}
+            setShowFitGuide={setShowFitGuide}
+            onClose={closeProductModal}
+            onAddToBag={handleAddToBag}
+            onBuyNow={handleBuyNowFromModal}
+            onSelectProduct={(sim) => openProductModal(sim)}
+            reviews={productReviews}
+            showReviews={showProductReviews}
+            defaultReviewerName={customerUser?.name || ""}
+            onReviewAdded={(rev) => {
+              setProductReviews((prev) => [rev, ...prev]);
+              showToast("Thank you! Your review has been posted.");
+            }}
+          />
+        )
+      ) : (
+      <>
       <HeroSection
         heroVideoUrl={heroVideoUrl}
         heroPosterUrl={heroPosterUrl}
@@ -1115,6 +1190,8 @@ export default function StorefrontClient({
           })}
         </div>
       </section>
+      </>
+      )}
 
       <StoreFooter
         supportPhone={supportPhone}
@@ -1122,85 +1199,24 @@ export default function StorefrontClient({
         deliveryOutside={deliveryOutside}
         freeDeliveryThreshold={freeDeliveryThreshold}
         onSelectCategory={(cat) => {
+          if (selectedProduct) {
+            closeProductModal();
+          }
           if (cat === "Hijabs" || cat === "Essentials") {
             setActiveCategory("All");
             setActiveSubCategory("All");
-            document.getElementById("hijab-atelier")?.scrollIntoView({ behavior: "smooth" });
+            setTimeout(() => {
+              document.getElementById("hijab-atelier")?.scrollIntoView({ behavior: "smooth" });
+            }, 60);
           } else {
             setActiveCategory(cat);
             setActiveSubCategory("All");
+            setTimeout(() => {
+              document.getElementById("collection")?.scrollIntoView({ behavior: "smooth" });
+            }, 60);
           }
         }}
       />
-
-      {selectedProduct && isHijabOrEssential(selectedProduct) && (
-        <HijabDetailModal
-          product={selectedProduct}
-          supportPhone={supportPhone}
-          deliveryInside={deliveryInside}
-          deliveryOutside={deliveryOutside}
-          freeDeliveryThreshold={freeDeliveryThreshold}
-          isSaved={wishlistIds.includes(selectedProduct.id)}
-          wearWithProducts={hijabAtelierProducts
-            .filter((item) => item.id !== selectedProduct.id)
-            .slice(0, 4)}
-          selColor={selColor}
-          setSelColor={setSelColor}
-          selSize={selSize}
-          setSelSize={setSelSize}
-          selQty={selQty}
-          setSelQty={setSelQty}
-          onClose={closeProductModal}
-          onAddToBag={handleAddToBag}
-          onBuyNow={handleBuyNowFromModal}
-          onToggleWishlist={() => toggleWishlist(selectedProduct.id, selectedProduct.name)}
-          onSelectProduct={(item) => openProductModal(item)}
-          reviews={productReviews}
-          showReviews={showProductReviews}
-          defaultReviewerName={customerUser?.name || ""}
-          onReviewAdded={(rev) => {
-            setProductReviews((prev) => [rev, ...prev]);
-            showToast("Thank you! Your review has been posted.");
-          }}
-        />
-      )}
-
-      {selectedProduct && !isHijabOrEssential(selectedProduct) && (
-        <ProductModal
-          product={selectedProduct}
-          supportPhone={supportPhone}
-          similarProducts={products
-            .filter(
-              (item) =>
-                item.id !== selectedProduct.id &&
-                item.category === selectedProduct.category
-            )
-            .slice(0, 4)}
-          selColor={selColor}
-          setSelColor={setSelColor}
-          selSize={selSize}
-          setSelSize={setSelSize}
-          selLength={selLength}
-          setSelLength={setSelLength}
-          selQty={selQty}
-          setSelQty={setSelQty}
-          selTailoring={selTailoring}
-          setSelTailoring={setSelTailoring}
-          showFitGuide={showFitGuide}
-          setShowFitGuide={setShowFitGuide}
-          onClose={closeProductModal}
-          onAddToBag={handleAddToBag}
-          onBuyNow={handleBuyNowFromModal}
-          onSelectProduct={(sim) => openProductModal(sim)}
-          reviews={productReviews}
-          showReviews={showProductReviews}
-          defaultReviewerName={customerUser?.name || ""}
-          onReviewAdded={(rev) => {
-            setProductReviews((prev) => [rev, ...prev]);
-            showToast("Thank you! Your review has been posted.");
-          }}
-        />
-      )}
 
       <WishlistDrawer
         isOpen={isWishlistOpen}
