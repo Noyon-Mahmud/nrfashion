@@ -32,6 +32,7 @@ import {
   Menu,
   MessageCircle,
   ExternalLink,
+  Eye,
   BarChart3,
   ArrowUpRight,
   Wallet,
@@ -104,6 +105,8 @@ interface OrderLineItem {
   productId: string;
   name: string;
   color: string;
+  colorHex?: string;
+  image?: string;
   size: string;
   length?: string;
   quantity: number;
@@ -2003,7 +2006,37 @@ export default function StandardAdminDashboard() {
   };
 
   // Order Date Filter & Admin Pagination States
+  const [viewingOrder, setViewingOrder] = useState<Order | null>(null);
   const [orderDateFilter, setOrderDateFilter] = useState<"all" | "today" | "yesterday" | "month">("all");
+
+  const resolveOrderItemVisual = (o: Order, li?: OrderLineItem) => {
+    const targetName = (li?.name || o.item).replace(/\s*\(\+\d+\s*more\)$/i, "").trim().toLowerCase();
+    const matchedProd =
+      (li?.productId ? products.find((p) => p.id === li.productId) : undefined) ||
+      products.find(
+        (p) =>
+          p.name.trim().toLowerCase() === targetName ||
+          targetName.includes(p.name.trim().toLowerCase()) ||
+          p.name.trim().toLowerCase().includes(targetName)
+      );
+
+    const colorNameTarget = (li?.color || "").trim().toLowerCase();
+    const variantLower = (o.variant || "").toLowerCase();
+    const matchedColor =
+      matchedProd?.colors.find(
+        (c) =>
+          (colorNameTarget && c.name.trim().toLowerCase() === colorNameTarget) ||
+          (!colorNameTarget && variantLower.includes(c.name.trim().toLowerCase()))
+      ) || undefined;
+
+    return {
+      image: li?.image || matchedColor?.image || matchedProd?.image || "",
+      colorName: li?.color || matchedColor?.name || "",
+      colorHex: li?.colorHex || matchedColor?.hex || "",
+      category: matchedProd?.category || "",
+      sku: li?.productId || matchedProd?.id || "",
+    };
+  };
   const [productPage, setProductPage] = useState(1);
   const [productPerPage, setProductPerPage] = useState(10);
   const [orderPage, setOrderPage] = useState(1);
@@ -4287,6 +4320,16 @@ export default function StandardAdminDashboard() {
                             </a>
 
                             <button
+                              type="button"
+                              onClick={() => setViewingOrder(o)}
+                              className="px-2.5 py-1 text-xs rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-medium inline-flex items-center gap-1 transition cursor-pointer"
+                              title="View Ordered Product & Exact Color Image"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>View</span>
+                            </button>
+
+                            <button
                               onClick={() => setSelectedOrder(o)}
                               className="px-2.5 py-1 text-xs rounded-lg bg-stone-800 hover:bg-stone-700 text-[#e2c9a2] border border-[#c5a880]/30 transition"
                             >
@@ -4430,26 +4473,26 @@ export default function StandardAdminDashboard() {
                                 </div>
                               </td>
 
-                              {/* Item & Sizing with Product Thumbnail */}
+                              {/* Item & Sizing with Exact Ordered Color Thumbnail */}
                               <td className="py-3.5 px-4">
                                 {(() => {
-                                  const baseName = o.item.replace(/\s*\(\+\d+\s*more\)$/i, "").trim().toLowerCase();
-                                  const matchedProd = products.find(
-                                    (p) =>
-                                      p.name.trim().toLowerCase() === baseName ||
-                                      baseName.includes(p.name.trim().toLowerCase()) ||
-                                      p.name.trim().toLowerCase().includes(baseName)
-                                  );
+                                  const firstLi = o.lineItems && o.lineItems.length > 0 ? o.lineItems[0] : undefined;
+                                  const vis = resolveOrderItemVisual(o, firstLi);
                                   const variantParts = (o.variant || "")
                                     .split("|")
                                     .map((v) => v.trim())
                                     .filter(Boolean);
                                   return (
                                     <div className="flex items-start gap-3">
-                                      <div className="relative w-12 h-14 rounded-xl overflow-hidden bg-slate-100 border border-sky-200/80 shrink-0 shadow-xs">
-                                        {matchedProd?.image ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => setViewingOrder(o)}
+                                        title="Click to view full ordered color photo"
+                                        className="relative w-12 h-14 rounded-xl overflow-hidden bg-slate-100 border border-sky-200/80 hover:border-sky-500 shrink-0 shadow-xs cursor-pointer transition"
+                                      >
+                                        {vis.image ? (
                                           <img
-                                            src={matchedProd.image}
+                                            src={vis.image}
                                             alt={o.item}
                                             className="w-full h-full object-cover"
                                           />
@@ -4458,15 +4501,15 @@ export default function StandardAdminDashboard() {
                                             <ShoppingBag className="w-4 h-4" />
                                           </div>
                                         )}
-                                      </div>
+                                      </button>
                                       <div className="min-w-0 space-y-1">
                                         <div className="flex flex-wrap items-center gap-1.5">
                                           <span className="text-stone-200 font-semibold leading-snug">
                                             {o.item}
                                           </span>
-                                          {matchedProd?.category && (
+                                          {vis.category && (
                                             <span className="px-1.5 py-0.5 rounded-md bg-sky-500/10 border border-sky-500/20 text-sky-400 text-[9px] font-medium">
-                                              {matchedProd.category}
+                                              {vis.category}
                                             </span>
                                           )}
                                         </div>
@@ -4474,9 +4517,15 @@ export default function StandardAdminDashboard() {
                                           {variantParts.map((part, pIdx) => (
                                             <div
                                               key={pIdx}
-                                              className="text-[10px] text-[#e2c9a2] font-mono leading-relaxed"
+                                              className="text-[10px] text-[#e2c9a2] font-mono leading-relaxed flex items-center gap-1.5 flex-wrap"
                                             >
-                                              {variantParts.length > 1 ? `• ${part}` : part}
+                                              {pIdx === 0 && vis.colorHex && (
+                                                <span
+                                                  className="w-2.5 h-2.5 rounded-full border border-slate-300 inline-block shrink-0"
+                                                  style={{ backgroundColor: vis.colorHex }}
+                                                />
+                                              )}
+                                              <span>{variantParts.length > 1 ? `• ${part}` : part}</span>
                                             </div>
                                           ))}
                                         </div>
@@ -4589,8 +4638,18 @@ export default function StandardAdminDashboard() {
                                   </a>
 
                                   <button
+                                    type="button"
+                                    onClick={() => setViewingOrder(o)}
+                                    className="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold inline-flex items-center gap-1 transition cursor-pointer shrink-0"
+                                    title="অর্ডারকৃত প্রোডাক্ট ও অরিজিনাল কালার ছবি দেখুন"
+                                  >
+                                    <Eye className="w-3.5 h-3.5" />
+                                    <span>View</span>
+                                  </button>
+
+                                  <button
                                     onClick={() => handleCheckCustomerPerformance(o.phone, o.customerName)}
-                                    className="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[10px] font-semibold transition cursor-pointer"
+                                    className="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[10px] font-semibold transition cursor-pointer shrink-0"
                                     title="কাস্টমারের অর্ডার ও ক্যানসেল হিস্ট্রি চেক করুন"
                                   >
                                     হিস্ট্রি চেক
@@ -4598,7 +4657,7 @@ export default function StandardAdminDashboard() {
 
                                   <button
                                     onClick={() => setSelectedOrder(o)}
-                                    className="px-2.5 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-[#e2c9a2] border border-[#c5a880]/30 text-xs font-medium transition cursor-pointer"
+                                    className="px-2.5 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-[#e2c9a2] border border-[#c5a880]/30 text-xs font-medium transition cursor-pointer shrink-0"
                                   >
                                     Slip / Invoice
                                   </button>
@@ -8665,6 +8724,203 @@ export default function StandardAdminDashboard() {
       )}
 
       
+      {/* MODAL: VIEW ORDER DETAILS WITH EXACT ORDERED COLOR IMAGE */}
+      {viewingOrder && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white border border-sky-200 rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto shadow-2xl text-xs text-slate-800">
+            <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-xs border-b border-sky-100 px-5 py-3.5 flex items-center justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] uppercase tracking-wider font-mono font-bold text-sky-700">
+                    Order #{viewingOrder.id}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold">
+                    {viewingOrder.status}
+                  </span>
+                </div>
+                <h3 className="font-serif text-lg font-medium text-slate-900 mt-0.5">
+                  অর্ডার ডিটেইলস ও অরিজিনাল কালার ছবি
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewingOrder(null)}
+                className="p-1.5 rounded-full hover:bg-slate-100 text-slate-500 hover:text-slate-900 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-5">
+              {/* Ordered Items with Large Exact Color Image */}
+              <div className="space-y-3">
+                <span className="text-[10px] uppercase tracking-widest font-semibold text-sky-700 block">
+                  Ordered Product &amp; Exact Color Photo
+                </span>
+                {(viewingOrder.lineItems && viewingOrder.lineItems.length > 0
+                  ? viewingOrder.lineItems
+                  : [
+                      {
+                        productId: "",
+                        name: viewingOrder.item,
+                        color: "",
+                        size: viewingOrder.variant,
+                        quantity: viewingOrder.quantity || 1,
+                        price: viewingOrder.price,
+                      } as OrderLineItem,
+                    ]
+                ).map((li, idx) => {
+                  const vis = resolveOrderItemVisual(viewingOrder, li);
+                  return (
+                    <div
+                      key={idx}
+                      className="flex flex-col sm:flex-row gap-4 p-3.5 rounded-2xl bg-slate-50 border border-sky-200/80"
+                    >
+                      <a
+                        href={vis.image || "#"}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="relative w-full sm:w-36 aspect-[3/4] rounded-xl overflow-hidden bg-white border border-sky-200 shrink-0 shadow-sm block group"
+                        title="Click to open full-size color image"
+                      >
+                        {vis.image ? (
+                          <img
+                            src={vis.image}
+                            alt={`${li.name} - ${vis.colorName}`}
+                            className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 gap-1">
+                            <ShoppingBag className="w-7 h-7" />
+                            <span className="text-[10px]">No Image</span>
+                          </div>
+                        )}
+                      </a>
+
+                      <div className="flex-1 space-y-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h4 className="font-serif text-base font-semibold text-slate-900">
+                            {li.name}
+                          </h4>
+                          {vis.sku && (
+                            <span className="px-2 py-0.5 rounded bg-white border border-sky-200 font-mono text-[10px] text-slate-600">
+                              SKU: {vis.sku}
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Original Color Swatch Highlight */}
+                        <div className="flex flex-wrap items-center gap-2">
+                          {vis.colorName && (
+                            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-sky-200 text-xs font-semibold text-slate-800 shadow-2xs">
+                              {vis.colorHex && (
+                                <span
+                                  className="w-4 h-4 rounded-full border border-slate-300 shadow-inner"
+                                  style={{ backgroundColor: vis.colorHex }}
+                                />
+                              )}
+                              <span>Color: {vis.colorName}</span>
+                            </span>
+                          )}
+                          <span className="px-2.5 py-1 rounded-full bg-sky-100 text-sky-900 font-mono text-[11px] font-semibold">
+                            Qty: ×{li.quantity}
+                          </span>
+                        </div>
+
+                        <div className="text-xs text-slate-600 font-mono bg-white px-3 py-2 rounded-lg border border-sky-100">
+                          {li.size}
+                          {li.length ? ` • Length: ${li.length}` : ""}
+                        </div>
+
+                        <div className="font-serif text-base font-bold text-slate-900">
+                          ৳ {(li.price * (li.quantity || 1)).toLocaleString()}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Customer & Payment Summary */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-sky-100 space-y-1">
+                  <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-500">
+                    Customer &amp; Delivery
+                  </span>
+                  <div className="font-semibold text-slate-900 text-sm">{viewingOrder.customerName}</div>
+                  <div className="font-mono text-sky-700 font-medium">{viewingOrder.phone}</div>
+                  <div className="text-slate-600 leading-relaxed">
+                    {viewingOrder.address} ({viewingOrder.city})
+                  </div>
+                  {viewingOrder.tailoringNote && (
+                    <div className="mt-1.5 px-2.5 py-1 rounded bg-amber-50 border border-amber-200 text-amber-900 text-[11px]">
+                      <strong>Tailoring:</strong> {viewingOrder.tailoringNote}
+                    </div>
+                  )}
+                  {viewingOrder.customerNotes && (
+                    <div className="mt-1 px-2.5 py-1 rounded bg-sky-50 border border-sky-200 text-sky-900 text-[11px]">
+                      <strong>Note:</strong> {viewingOrder.customerNotes}
+                    </div>
+                  )}
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200 space-y-1.5">
+                  <span className="text-[10px] uppercase tracking-wider font-semibold text-amber-800">
+                    Payment &amp; COD Breakdown
+                  </span>
+                  <div className="flex justify-between text-slate-700">
+                    <span>Items Subtotal:</span>
+                    <span className="font-mono">৳ {viewingOrder.price.toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-700">
+                    <span>Delivery Charge:</span>
+                    <span className="font-mono">৳ {viewingOrder.deliveryCharge.toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between text-emerald-700">
+                    <span>Advance Paid ({viewingOrder.paymentMethod}):</span>
+                    <span className="font-mono">- ৳ {viewingOrder.advancePaid.toLocaleString()}</span>
+                  </div>
+                  {viewingOrder.trxId && (
+                    <div className="text-[10px] font-mono text-emerald-800">
+                      TrxID: {viewingOrder.trxId}
+                    </div>
+                  )}
+                  <div className="flex justify-between pt-2 border-t border-amber-200 font-bold text-slate-900 text-sm">
+                    <span>Cash to Collect (COD):</span>
+                    <span className="font-serif text-base text-amber-900">
+                      ৳ {Math.max(0, viewingOrder.price + viewingOrder.deliveryCharge - viewingOrder.advancePaid).toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Quick Actions */}
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-sky-100">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const ord = viewingOrder;
+                    setViewingOrder(null);
+                    setSelectedOrder(ord);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-black text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Print Slip / Invoice</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewingOrder(null)}
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 7. MODAL: EDIT PRODUCT DETAILS */}
       {editingProduct && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">

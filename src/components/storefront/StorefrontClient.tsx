@@ -627,15 +627,21 @@ export default function StorefrontClient({
     const orderDateLabel =
       "Today, " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
-    const lineItemsPayload = cart.map((c) => ({
-      productId: c.productId,
-      name: c.name,
-      color: c.color,
-      size: c.size,
-      length: c.length,
-      quantity: c.quantity,
-      price: c.price,
-    }));
+    const lineItemsPayload = cart.map((c) => {
+      const prodObj = products.find((p) => p.id === c.productId);
+      const colObj = prodObj?.colors.find((col) => col.name === c.color);
+      return {
+        productId: c.productId,
+        name: c.name,
+        color: c.color,
+        colorHex: colObj?.hex,
+        image: c.image || colObj?.image || prodObj?.image,
+        size: c.size,
+        length: c.length,
+        quantity: c.quantity,
+        price: c.price,
+      };
+    });
 
     try {
       await fetch("/api/orders", {
