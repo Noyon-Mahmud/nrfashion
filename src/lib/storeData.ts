@@ -778,7 +778,7 @@ export function resolveProductPricing(
       ? Number(product.discountPercent)
       : 0;
 
-  // If a size/color override is active and has no higher compareAtPrice, apply discount% if present
+  // 1) If Regular Price (compareAtPrice) > Selling Price (basePrice)
   if (rawCompare && rawCompare > basePrice) {
     const pct =
       rawDisc > 0 && rawDisc < 100
@@ -792,6 +792,7 @@ export function resolveProductPricing(
     };
   }
 
+  // 2) If Discount (%) is between 1 and 99 -> percentage discount
   if (rawDisc > 0 && rawDisc < 100) {
     const reg = Math.max(basePrice, rawCompare || 0);
     const sale = Math.round(reg * (1 - rawDisc / 100));
@@ -800,6 +801,19 @@ export function resolveProductPricing(
       regularPrice: reg,
       discountPercent: Math.round(rawDisc),
       savings: reg - sale,
+    };
+  }
+
+  // 3) If Discount >= 100 and < regular price -> treat as flat Taka discount (e.g. 200 = ৳200 OFF)
+  const regCandidate = Math.max(basePrice, rawCompare || 0);
+  if (rawDisc >= 100 && rawDisc < regCandidate) {
+    const sale = Math.max(1, regCandidate - rawDisc);
+    const pct = Math.round((rawDisc / regCandidate) * 100);
+    return {
+      finalPrice: sale,
+      regularPrice: regCandidate,
+      discountPercent: pct,
+      savings: regCandidate - sale,
     };
   }
 

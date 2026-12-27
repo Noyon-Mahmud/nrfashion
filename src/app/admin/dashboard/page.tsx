@@ -2002,6 +2002,72 @@ export default function StandardAdminDashboard() {
     logActivity(`Created manual order #${newId} (${totalQty} pcs) for ${newOrdCustomer.trim()}`);
   };
 
+  // Order Date Filter & Admin Pagination States
+  const [orderDateFilter, setOrderDateFilter] = useState<"all" | "today" | "yesterday" | "month">("all");
+  const [productPage, setProductPage] = useState(1);
+  const [productPerPage, setProductPerPage] = useState(10);
+  const [orderPage, setOrderPage] = useState(1);
+  const [orderPerPage, setOrderPerPage] = useState(10);
+
+  const isOrderToday = (dateLabel: string) =>
+    (dateLabel || "").toLowerCase().includes("today") || (dateLabel || "").toLowerCase().includes("just now");
+
+  const isOrderYesterday = (dateLabel: string) =>
+    (dateLabel || "").toLowerCase().includes("yesterday");
+
+  const isOrderThisMonth = (dateLabel: string) => {
+    const d = (dateLabel || "").toLowerCase();
+    if (d.includes("today") || d.includes("yesterday") || d.includes("just now") || d.includes("day")) {
+      return true;
+    }
+    const parsed = new Date(dateLabel);
+    if (!Number.isNaN(parsed.getTime())) {
+      const now = new Date();
+      return parsed.getMonth() === now.getMonth() && parsed.getFullYear() === now.getFullYear();
+    }
+    return true;
+  };
+
+  const todaySalesSummary = useMemo(() => {
+    const valid = orders.filter(
+      (o) => o.status !== "Cancelled" && o.status !== "Returned" && isOrderToday(o.date)
+    );
+    return {
+      count: valid.length,
+      revenue: valid.reduce((s, o) => s + o.price, 0),
+    };
+  }, [orders]);
+
+  const monthlySalesSummary = useMemo(() => {
+    const valid = orders.filter(
+      (o) => o.status !== "Cancelled" && o.status !== "Returned" && isOrderThisMonth(o.date)
+    );
+    return {
+      count: valid.length,
+      revenue: valid.reduce((s, o) => s + o.price, 0),
+    };
+  }, [orders]);
+
+  const filteredProductsList = useMemo(() => {
+    const q = productSearch.toLowerCase().trim();
+    return products.filter((p) => {
+      const matchesCat = productCategoryFilter === "All" || p.category === productCategoryFilter;
+      const matchesSearch =
+        !q ||
+        p.name.toLowerCase().includes(q) ||
+        p.id.toLowerCase().includes(q) ||
+        p.fabric.toLowerCase().includes(q);
+      return matchesCat && matchesSearch;
+    });
+  }, [products, productCategoryFilter, productSearch]);
+
+  const productTotalPages = Math.max(1, Math.ceil(filteredProductsList.length / productPerPage));
+  const safeProductPage = Math.min(productPage, productTotalPages);
+  const paginatedProducts = useMemo(() => {
+    const start = (safeProductPage - 1) * productPerPage;
+    return filteredProductsList.slice(start, start + productPerPage);
+  }, [filteredProductsList, safeProductPage, productPerPage]);
+
   const filteredOrders = useMemo(() => {
     const term = orderSearch.toLowerCase().trim();
     return orders.filter((o) => {
@@ -2011,6 +2077,14 @@ export default function StandardAdminDashboard() {
           : orderFilterStatus === "High COD Risk"
           ? o.riskScore === "High COD Risk"
           : o.status === orderFilterStatus;
+      const matchesDate =
+        orderDateFilter === "all"
+          ? true
+          : orderDateFilter === "today"
+          ? isOrderToday(o.date)
+          : orderDateFilter === "yesterday"
+          ? isOrderYesterday(o.date)
+          : isOrderThisMonth(o.date);
       const matchesSearch =
         !term ||
         o.id.toLowerCase().includes(term) ||
@@ -2019,9 +2093,105 @@ export default function StandardAdminDashboard() {
         (o.trackingId && o.trackingId.toLowerCase().includes(term)) ||
         o.item.toLowerCase().includes(term) ||
         o.address.toLowerCase().includes(term);
-      return matchesStatus && matchesSearch;
+      return matchesStatus && matchesDate && matchesSearch;
     });
-  }, [orders, orderFilterStatus, orderSearch]);
+  }, [orders, orderFilterStatus, orderDateFilter, orderSearch]);
+
+  const orderTotalPages = Math.max(1, Math.ceil(filteredOrders.length / orderPerPage));
+  const safeOrderPage = Math.min(orderPage, orderTotalPages);
+  const paginatedOrders = useMemo(() => {
+    const start = (safeOrderPage - 1) * orderPerPage;
+    return filteredOrders.slice(start, start + orderPerPage);
+  }, [filteredOrders, safeOrderPage, orderPerPage]);
+
+  const filteredSalesSummary = useMemo(() => {
+    const valid = filteredOrders.filter((o) => o.status !== "Cancelled" && o.status !== "Returned");
+    return {
+      count: valid.length,
+      revenue: valid.reduce((s, o) => s + o.price, 0),
+      codDue: valid.reduce((s, o) => s + Math.max(0, o.price + o.deliveryCharge - o.advancePaid), 0),
+    };
+  }, [filteredOrders]);
+
+  const renderPaginationBar = (
+    currentPage: number,
+    totalPages: number,
+    totalItems: number,
+    perPage: number,
+    onPageChange: (p: number) => void,
+    onPerPageChange: (n: number) => void
+  ) => {
+    if (totalItems === 0) return null;
+    const startIdx = (currentPage - 1) * perPage + 1;
+    const endIdx = Math.min(totalItems, currentPage * perPage);
+    return (
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-white border border-sky-200/80 text-xs shadow-xs">
+        <div className="flex flex-wrap items-center gap-2 text-slate-600">
+          <span>
+            Showing <strong className="text-slate-900">{startIdx}–{endIdx}</strong> of{" "}
+            <strong className="text-slate-900">{totalItems}</strong> items
+          </span>
+          <select
+            value={perPage}
+            onChange={(e) => {
+              onPerPageChange(Number(e.target.value));
+              onPageChange(1);
+            }}
+            className="px-2 py-1 rounded-lg bg-slate-50 border border-sky-200 text-[11px] text-slate-800 cursor-pointer"
+          >
+            <option value={8}>8 / page</option>
+            <option value={10}>10 / page</option>
+            <option value={20}>20 / page</option>
+            <option value={50}>50 / page</option>
+          </select>
+        </div>
+
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <button
+            type="button"
+            disabled={currentPage <= 1}
+            onClick={() => onPageChange(Math.max(1, currentPage - 1))}
+            className="px-3 py-1.5 rounded-lg border border-sky-200 bg-slate-50 hover:bg-sky-50 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 font-medium cursor-pointer transition"
+          >
+            ← Prev
+          </button>
+          {Array.from({ length: totalPages }, (_, i) => i + 1)
+            .filter(
+              (p) =>
+                p === 1 ||
+                p === totalPages ||
+                Math.abs(p - currentPage) <= 1
+            )
+            .map((p, idx, arr) => (
+              <React.Fragment key={p}>
+                {idx > 0 && arr[idx - 1] !== p - 1 && (
+                  <span className="px-1 text-slate-400">…</span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onPageChange(p)}
+                  className={`min-w-[32px] px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition ${
+                    p === currentPage
+                      ? "bg-sky-600 text-white shadow-xs"
+                      : "bg-white border border-sky-200 text-slate-700 hover:bg-sky-50"
+                  }`}
+                >
+                  {p}
+                </button>
+              </React.Fragment>
+            ))}
+          <button
+            type="button"
+            disabled={currentPage >= totalPages}
+            onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
+            className="px-3 py-1.5 rounded-lg border border-sky-200 bg-slate-50 hover:bg-sky-50 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 font-medium cursor-pointer transition"
+          >
+            Next →
+          </button>
+        </div>
+      </div>
+    );
+  };
 
   if (!session) {
     return (
@@ -3421,15 +3591,7 @@ export default function StandardAdminDashboard() {
 
               {/* MOBILE CARDS VIEW (Visible only on mobile screens < 640px) */}
               <div className="grid grid-cols-1 gap-3 sm:hidden">
-                {products
-                  .filter((p) => {
-                    const matchesCat = productCategoryFilter === "All" || p.category === productCategoryFilter;
-                    const matchesSearch =
-                      p.name.toLowerCase().includes(productSearch.toLowerCase()) ||
-                      p.id.toLowerCase().includes(productSearch.toLowerCase()) ||
-                      p.fabric.toLowerCase().includes(productSearch.toLowerCase());
-                    return matchesCat && matchesSearch;
-                  }).length === 0 ? (
+                {filteredProductsList.length === 0 ? (
                   <div className="p-8 text-center bg-stone-900/40 rounded-2xl border border-stone-800 space-y-2">
                     <Package className="w-8 h-8 text-stone-500 mx-auto" />
                     <p className="text-stone-300 font-medium text-xs">No products found</p>
@@ -3438,6 +3600,7 @@ export default function StandardAdminDashboard() {
                       onClick={() => {
                         setProductCategoryFilter("All");
                         setProductSearch("");
+                        setProductPage(1);
                       }}
                       className="text-xs text-[#c5a880] underline cursor-pointer"
                     >
@@ -3445,16 +3608,7 @@ export default function StandardAdminDashboard() {
                     </button>
                   </div>
                 ) : (
-                  products
-                    .filter((p) => {
-                      const matchesCat = productCategoryFilter === "All" || p.category === productCategoryFilter;
-                      const matchesSearch =
-                        p.name.toLowerCase().includes(productSearch.toLowerCase()) ||
-                        p.id.toLowerCase().includes(productSearch.toLowerCase()) ||
-                        p.fabric.toLowerCase().includes(productSearch.toLowerCase());
-                      return matchesCat && matchesSearch;
-                    })
-                    .map((p) => (
+                  paginatedProducts.map((p) => (
                       <div
                         key={p.id}
                         className="p-4 rounded-2xl bg-stone-900/70 border border-stone-800 space-y-3"
@@ -3567,14 +3721,7 @@ export default function StandardAdminDashboard() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-stone-800/60">
-                      {products.filter((p) => {
-                        const matchesCat = productCategoryFilter === "All" || p.category === productCategoryFilter;
-                        const matchesSearch =
-                          p.name.toLowerCase().includes(productSearch.toLowerCase()) ||
-                          p.id.toLowerCase().includes(productSearch.toLowerCase()) ||
-                          p.fabric.toLowerCase().includes(productSearch.toLowerCase());
-                        return matchesCat && matchesSearch;
-                      }).length === 0 ? (
+                      {filteredProductsList.length === 0 ? (
                         <tr>
                           <td colSpan={6} className="py-12 text-center text-stone-500">
                             <div className="flex flex-col items-center gap-2">
@@ -3585,6 +3732,7 @@ export default function StandardAdminDashboard() {
                                 onClick={() => {
                                   setProductCategoryFilter("All");
                                   setProductSearch("");
+                                  setProductPage(1);
                                 }}
                                 className="mt-1 text-xs text-[#c5a880] underline cursor-pointer"
                               >
@@ -3594,16 +3742,7 @@ export default function StandardAdminDashboard() {
                           </td>
                         </tr>
                       ) : (
-                        products
-                          .filter((p) => {
-                            const matchesCat = productCategoryFilter === "All" || p.category === productCategoryFilter;
-                            const matchesSearch =
-                              p.name.toLowerCase().includes(productSearch.toLowerCase()) ||
-                              p.id.toLowerCase().includes(productSearch.toLowerCase()) ||
-                              p.fabric.toLowerCase().includes(productSearch.toLowerCase());
-                            return matchesCat && matchesSearch;
-                          })
-                          .map((p) => (
+                        paginatedProducts.map((p) => (
                           <tr key={p.id} className="hover:bg-stone-900/40 transition">
                             <td className="py-3.5 px-4">
                               <div className="flex items-center gap-3">
@@ -3716,22 +3855,170 @@ export default function StandardAdminDashboard() {
                   </table>
                 </div>
               </div>
+
+              {/* PRODUCTS PAGINATION */}
+              {renderPaginationBar(
+                safeProductPage,
+                productTotalPages,
+                filteredProductsList.length,
+                productPerPage,
+                setProductPage,
+                setProductPerPage
+              )}
             </div>
           )}
 
           {/* TAB: ORDERS & COURIER DISPATCH */}
           {activeTab === "orders" && (
             <div className="space-y-4">
-              {/* Filter Tabs & Search Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+              {/* TODAY & MONTHLY SALES SUMMARY CARDS + QUICK DATE FILTERS */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOrderDateFilter(orderDateFilter === "today" ? "all" : "today");
+                    setOrderPage(1);
+                  }}
+                  className={`text-left p-4 rounded-2xl border transition cursor-pointer shadow-xs ${
+                    orderDateFilter === "today"
+                      ? "bg-gradient-to-br from-sky-50 to-sky-100/80 border-sky-400 ring-2 ring-sky-200"
+                      : "bg-white border-sky-200/80 hover:border-sky-400"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-sky-700">
+                      আজকের সেল (Today&apos;s Sales)
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-bold">
+                      {todaySalesSummary.count} orders
+                    </span>
+                  </div>
+                  <div className="font-serif text-2xl font-bold text-slate-900 mt-1.5">
+                    ৳ {todaySalesSummary.revenue.toLocaleString()}
+                  </div>
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">
+                    {orderDateFilter === "today" ? "✓ আজকের অর্ডার ফিল্টার চালু আছে" : "ক্লিক করে শুধু আজকের অর্ডার দেখুন"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOrderDateFilter(orderDateFilter === "month" ? "all" : "month");
+                    setOrderPage(1);
+                  }}
+                  className={`text-left p-4 rounded-2xl border transition cursor-pointer shadow-xs ${
+                    orderDateFilter === "month"
+                      ? "bg-gradient-to-br from-amber-50 to-amber-100/80 border-amber-400 ring-2 ring-amber-200"
+                      : "bg-white border-amber-200/80 hover:border-amber-400"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-700">
+                      এই মাসের সেল (Monthly Sales)
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+                      {monthlySalesSummary.count} orders
+                    </span>
+                  </div>
+                  <div className="font-serif text-2xl font-bold text-slate-900 mt-1.5">
+                    ৳ {monthlySalesSummary.revenue.toLocaleString()}
+                  </div>
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">
+                    {orderDateFilter === "month" ? "✓ এই মাসের অর্ডার ফিল্টার চালু আছে" : "ক্লিক করে এই মাসের সব অর্ডার দেখুন"}
+                  </span>
+                </button>
+
+                <div className="p-4 rounded-2xl bg-white border border-emerald-200/80 shadow-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
+                      ফিল্টারকৃত মোট সেল (Filtered)
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                      {filteredSalesSummary.count} valid
+                    </span>
+                  </div>
+                  <div className="font-serif text-2xl font-bold text-slate-900 mt-1.5">
+                    ৳ {filteredSalesSummary.revenue.toLocaleString()}
+                  </div>
+                  <span className="text-[10px] text-amber-700 font-mono mt-0.5 block">
+                    Pending COD Collect: ৳ {filteredSalesSummary.codDue.toLocaleString()}
+                  </span>
+                </div>
+              </div>
+
+              {/* DATE FILTER PILLS + SEARCH + EXPORT BAR */}
+              <div className="p-3.5 rounded-2xl bg-white border border-sky-200/80 shadow-xs space-y-3">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                  {/* Date Range Filter */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-500 mr-1">
+                      Period:
+                    </span>
+                    {(
+                      [
+                        { id: "all", label: "All Time" },
+                        { id: "today", label: "আজকের (Today)" },
+                        { id: "yesterday", label: "গতকাল (Yesterday)" },
+                        { id: "month", label: "এই মাস (This Month)" },
+                      ] as const
+                    ).map((df) => (
+                      <button
+                        key={df.id}
+                        type="button"
+                        onClick={() => {
+                          setOrderDateFilter(df.id);
+                          setOrderPage(1);
+                        }}
+                        className={`px-3 py-1 rounded-full text-[11px] font-medium cursor-pointer transition ${
+                          orderDateFilter === df.id
+                            ? "bg-sky-600 text-white shadow-xs"
+                            : "bg-slate-50 text-slate-600 border border-sky-200 hover:bg-sky-50"
+                        }`}
+                      >
+                        {df.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Search & CSV */}
+                  <div className="flex items-center gap-2 w-full lg:w-auto">
+                    <div className="relative flex-1 lg:w-64">
+                      <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-stone-500" />
+                      <input
+                        type="text"
+                        value={orderSearch}
+                        onChange={(e) => {
+                          setOrderSearch(e.target.value);
+                          setOrderPage(1);
+                        }}
+                        placeholder="Search Order ID, Name, Phone..."
+                        className="w-full pl-8 pr-3 py-1.5 bg-stone-900 border border-stone-800 rounded-xl text-xs text-stone-200 focus:outline-none focus:border-[#c5a880]"
+                      />
+                    </div>
+
+                    <button
+                      onClick={handleExportOrdersCSV}
+                      className="px-3 py-1.5 rounded-xl bg-stone-900 border border-stone-800 hover:bg-stone-800 text-stone-300 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer shrink-0"
+                      title="Export all orders to Excel / CSV"
+                    >
+                      <span>Export CSV</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Clean Wrapped Status Pills (Zero Horizontal Scrollbar) */}
+                <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-sky-100">
                   {(["All", "Pending", "Confirmed", "Shipped", "Delivered", "Returned", "Exchange", "Cancelled"] as const).map((st) => {
                     const count = st === "All" ? orders.length : orders.filter((o) => o.status === st).length;
                     return (
                       <button
                         key={st}
-                        onClick={() => setOrderFilterStatus(st)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer transition shrink-0 flex items-center gap-1.5 ${
+                        onClick={() => {
+                          setOrderFilterStatus(st);
+                          setOrderPage(1);
+                        }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer transition flex items-center gap-1.5 ${
                           orderFilterStatus === st
                             ? "bg-[#c5a880] text-stone-950 font-semibold shadow"
                             : "bg-stone-900 text-stone-400 hover:text-stone-200 border border-stone-800"
@@ -3757,8 +4044,11 @@ export default function StandardAdminDashboard() {
                     return (
                       <button
                         type="button"
-                        onClick={() => setOrderFilterStatus(isSelected ? "All" : "High COD Risk")}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer transition shrink-0 flex items-center gap-1.5 ${
+                        onClick={() => {
+                          setOrderFilterStatus(isSelected ? "All" : "High COD Risk");
+                          setOrderPage(1);
+                        }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer transition flex items-center gap-1.5 ${
                           isSelected
                             ? "bg-rose-500 text-white font-semibold shadow-md shadow-rose-500/20"
                             : "bg-rose-950/40 text-rose-300 hover:bg-rose-900/40 border border-rose-900/50"
@@ -3776,27 +4066,6 @@ export default function StandardAdminDashboard() {
                       </button>
                     );
                   })()}
-                </div>
-
-                <div className="flex items-center gap-2 w-full sm:w-auto">
-                  <div className="relative flex-1 sm:w-64">
-                    <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-stone-500" />
-                    <input
-                      type="text"
-                      value={orderSearch}
-                      onChange={(e) => setOrderSearch(e.target.value)}
-                      placeholder="Search Order ID, Name, Phone..."
-                      className="w-full pl-8 pr-3 py-1.5 bg-stone-900 border border-stone-800 rounded-xl text-xs text-stone-200 focus:outline-none focus:border-[#c5a880]"
-                    />
-                  </div>
-
-                  <button
-                    onClick={handleExportOrdersCSV}
-                    className="px-3 py-1.5 rounded-xl bg-stone-900 border border-stone-800 hover:bg-stone-800 text-stone-300 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer shrink-0"
-                    title="Export all orders to Excel / CSV"
-                  >
-                    <span>Export CSV</span>
-                  </button>
                 </div>
               </div>
 
@@ -3872,7 +4141,7 @@ export default function StandardAdminDashboard() {
                     No orders found matching criteria.
                   </div>
                 ) : (
-                  filteredOrders.map((o) => {
+                  paginatedOrders.map((o) => {
                     const cleanPhone = o.phone.replace(/\D/g, "");
                     const isSelected = selectedOrderIds.includes(o.id);
                     const codDue = o.price + o.deliveryCharge - o.advancePaid;
@@ -4073,7 +4342,7 @@ export default function StandardAdminDashboard() {
                           </td>
                         </tr>
                       ) : (
-                        filteredOrders.map((o) => {
+                        paginatedOrders.map((o) => {
                           const cleanPhone = o.phone.replace(/\D/g, "");
                           const isSelected = selectedOrderIds.includes(o.id);
                           const codDue = o.price + o.deliveryCharge - o.advancePaid;
@@ -4351,6 +4620,16 @@ export default function StandardAdminDashboard() {
                   </table>
                 </div>
               </div>
+
+              {/* ORDERS PAGINATION */}
+              {renderPaginationBar(
+                safeOrderPage,
+                orderTotalPages,
+                filteredOrders.length,
+                orderPerPage,
+                setOrderPage,
+                setOrderPerPage
+              )}
             </div>
           )}
 
