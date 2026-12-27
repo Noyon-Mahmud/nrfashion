@@ -82,8 +82,8 @@ export default function StorefrontClient({
     "Explore authentic Malaysian readymade hijabs, full-coverage slab cotton khimars, exquisite Indian 3-pieces, Joypuri print suits, and trending co-ord sets."
   );
   const [heroPosterUrl, setHeroPosterUrl] = useState<string>("/videos/hijab-lookbook-poster.jpg");
-  const [heroOfferImg1, setHeroOfferImg1] = useState<string>("/products/indian-joypuri-221.jpg");
-  const [heroOfferImg2, setHeroOfferImg2] = useState<string>("/products/hijab-102.jpg");
+  const [heroOfferImage1, setHeroOfferImage1] = useState<string>("/products/indian-joypuri-221.jpg");
+  const [heroOfferImage2, setHeroOfferImage2] = useState<string>("/products/hijab-102.jpg");
   const [productReviews, setProductReviews] = useState<ProductReview[]>([]);
   const [showProductReviews, setShowProductReviews] = useState<boolean>(true);
 
@@ -209,8 +209,8 @@ export default function StorefrontClient({
             if (data.settings.heroHighlight) setHeroHighlight(data.settings.heroHighlight);
             if (data.settings.heroDescription) setHeroDescription(data.settings.heroDescription);
             if (data.settings.heroPosterUrl) setHeroPosterUrl(data.settings.heroPosterUrl);
-            if (data.settings.heroOfferImg1) setHeroOfferImg1(data.settings.heroOfferImg1);
-            if (data.settings.heroOfferImg2) setHeroOfferImg2(data.settings.heroOfferImg2);
+            if (data.settings.heroOfferImage1) setHeroOfferImage1(data.settings.heroOfferImage1);
+            if (data.settings.heroOfferImage2) setHeroOfferImage2(data.settings.heroOfferImage2);
             if (typeof data.settings.showProductReviews === "boolean") {
               setShowProductReviews(data.settings.showProductReviews);
             }
@@ -847,8 +847,8 @@ export default function StorefrontClient({
       <HeroSection
         heroVideoUrl={heroVideoUrl}
         heroPosterUrl={heroPosterUrl}
-        heroOfferImg1={heroOfferImg1}
-        heroOfferImg2={heroOfferImg2}
+        heroOfferImage1={heroOfferImage1}
+        heroOfferImage2={heroOfferImage2}
         heroBadge={heroBadge}
         heroTitle={heroTitle}
         heroHighlight={heroHighlight}

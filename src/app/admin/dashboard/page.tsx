@@ -55,9 +55,9 @@ import {
   DEFAULT_CUSTOM_CATEGORIES,
   DEFAULT_STORE_PRODUCTS,
   formatBdWhatsAppUrl,
+  getProductSlug,
   ProductCategory,
   ProductColorOption,
-  getProductSlug,
   ProductReview,
   PromoBannerItem,
   STORE_CATEGORIES,
@@ -1086,8 +1086,8 @@ export default function StandardAdminDashboard() {
     "Explore authentic Malaysian readymade hijabs, full-coverage slab cotton khimars, exquisite Indian 3-pieces, Joypuri print suits, and trending co-ord sets."
   );
   const [heroPosterUrl, setHeroPosterUrl] = useState<string>("/videos/hijab-lookbook-poster.jpg");
-  const [heroOfferImg1, setHeroOfferImg1] = useState<string>("/products/indian-joypuri-221.jpg");
-  const [heroOfferImg2, setHeroOfferImg2] = useState<string>("/products/hijab-102.jpg");
+  const [heroOfferImage1, setHeroOfferImage1] = useState<string>("/products/indian-joypuri-221.jpg");
+  const [heroOfferImage2, setHeroOfferImage2] = useState<string>("/products/hijab-102.jpg");
   const [uploadingImageFor, setUploadingImageFor] = useState<
     "product-new" | "product-edit" | "logo" | "poster" | "offer1" | "offer2" | "promo" | null
   >(null);
@@ -1188,8 +1188,8 @@ export default function StandardAdminDashboard() {
             if (payload.settings.heroHighlight) setHeroHighlight(payload.settings.heroHighlight);
             if (payload.settings.heroDescription) setHeroDescription(payload.settings.heroDescription);
             if (payload.settings.heroPosterUrl) setHeroPosterUrl(payload.settings.heroPosterUrl);
-            if (payload.settings.heroOfferImg1) setHeroOfferImg1(payload.settings.heroOfferImg1);
-            if (payload.settings.heroOfferImg2) setHeroOfferImg2(payload.settings.heroOfferImg2);
+            if (payload.settings.heroOfferImage1) setHeroOfferImage1(payload.settings.heroOfferImage1);
+            if (payload.settings.heroOfferImage2) setHeroOfferImage2(payload.settings.heroOfferImage2);
             if (payload.settings.whatsappNumber) {
               setWhatsappNumber(payload.settings.whatsappNumber);
             }
@@ -1275,8 +1275,8 @@ export default function StandardAdminDashboard() {
     heroHighlight,
     heroDescription,
     heroPosterUrl,
-    heroOfferImg1,
-    heroOfferImg2,
+    heroOfferImage1,
+    heroOfferImage2,
     deliveryInside,
     deliveryOutside,
     supportPhone,
@@ -3509,7 +3509,7 @@ export default function StandardAdminDashboard() {
                             {p.stock} units
                           </span>
 
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <button
                               type="button"
                               onClick={() => {
@@ -3517,7 +3517,7 @@ export default function StandardAdminDashboard() {
                                 navigator.clipboard?.writeText(url).catch(() => {});
                                 showToast(`Copied link: /product/${getProductSlug(p)}`);
                               }}
-                              className="px-2 py-1 text-xs rounded-lg bg-sky-600/15 hover:bg-sky-600/25 text-sky-400 border border-sky-500/30 transition cursor-pointer inline-flex items-center gap-1"
+                              className="px-2 py-1 text-xs rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition inline-flex items-center gap-1 cursor-pointer"
                               title="Copy Frontend Product Link"
                             >
                               <Copy className="w-3 h-3" />
@@ -3665,9 +3665,9 @@ export default function StandardAdminDashboard() {
                                   onClick={() => {
                                     const url = `${window.location.origin}/product/${getProductSlug(p)}`;
                                     navigator.clipboard?.writeText(url).catch(() => {});
-                                    showToast(`Copied frontend link for ${p.name}`);
+                                    showToast(`Frontend URL copied for "${p.name}"`);
                                   }}
-                                  className="px-2.5 py-1 text-xs rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-500 border border-sky-500/30 transition cursor-pointer inline-flex items-center gap-1 font-medium"
+                                  className="px-2.5 py-1 text-xs rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition inline-flex items-center gap-1 cursor-pointer font-medium"
                                   title="Copy Frontend Product URL"
                                 >
                                   <Copy className="w-3 h-3" />
@@ -3677,8 +3677,8 @@ export default function StandardAdminDashboard() {
                                   href={`/product/${getProductSlug(p)}`}
                                   target="_blank"
                                   rel="noreferrer"
-                                  title="Open Frontend Product Page"
-                                  className="p-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-700 transition"
+                                  title="Open Product on Website"
+                                  className="p-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-sky-700 border border-slate-200 transition"
                                 >
                                   <ExternalLink className="w-3.5 h-3.5" />
                                 </a>
@@ -6059,28 +6059,39 @@ export default function StandardAdminDashboard() {
                     </label>
                   </div>
 
-                  {/* Hero Right-Side 2 Offer Images (No Price Bar) */}
+                  {/* 2 Hero Offer Images (Shown over Banner Video without price) */}
                   <div className="pt-3 border-t border-amber-200/80 space-y-2.5">
                     <div>
-                      <span className="text-[11px] font-semibold text-slate-800 block">
-                        Hero Banner 2 Offer Images (ব্যানার ভিডিওর ডান পাশের ২টি অফার ছবি)
+                      <span className="font-semibold text-slate-900 block text-xs">
+                        Hero Banner 2 Offer Images (ভিডিওর উপরের ২টি অফার ছবি)
                       </span>
                       <span className="text-[10px] text-slate-500">
-                        এই ২টি অফার ছবি ব্যানার ভিডিওর উপরে ক্লিনভাবে দেখাবে (নিচে কোনো প্রাইস থাকবে না)।
+                        হোমপেজের ব্যানার ভিডিওর উপরে এই ২টি অফার ছবি দেখাবে (নিচে কোনো প্রাইস থাকবে না)
                       </span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="p-2.5 rounded-xl bg-white border border-amber-200 space-y-2">
+                      <div className="p-2.5 rounded-lg bg-white border border-amber-200 space-y-2">
+                        <span className="text-[11px] font-semibold text-slate-700 block">
+                          Offer Image 1 (Left)
+                        </span>
                         <div className="flex items-center gap-2.5">
                           <img
-                            src={heroOfferImg1 || "/products/indian-joypuri-221.jpg"}
-                            alt="Hero Offer 1"
+                            src={heroOfferImage1 || "/products/indian-joypuri-221.jpg"}
+                            alt="Offer 1 Preview"
                             className="w-12 h-14 object-cover rounded-lg border border-amber-200 shrink-0"
                           />
-                          <div className="flex-1 min-w-0 space-y-1">
-                            <span className="text-[10px] font-semibold text-slate-700 block">Offer Image 1 (Left)</span>
-                            <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-semibold cursor-pointer transition">
-                              <span>{uploadingImageFor === "offer1" ? "Uploading..." : "Upload Offer 1"}</span>
+                          <div className="flex-1 min-w-0 space-y-1.5">
+                            <input
+                              type="text"
+                              value={heroOfferImage1}
+                              onChange={(e) => setHeroOfferImage1(e.target.value)}
+                              placeholder="/products/indian-joypuri-221.jpg"
+                              className="w-full px-2.5 py-1 bg-slate-50 border border-amber-200 rounded text-[11px] font-mono text-slate-900"
+                            />
+                            <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-semibold cursor-pointer transition">
+                              <span>
+                                {uploadingImageFor === "offer1" ? "Uploading..." : "Upload Offer 1"}
+                              </span>
                               <input
                                 type="file"
                                 accept="image/*"
@@ -6089,7 +6100,7 @@ export default function StandardAdminDashboard() {
                                   const file = e.target.files?.[0];
                                   if (!file) return;
                                   const url = await uploadImageFile(file, "offer1");
-                                  if (url) setHeroOfferImg1(url);
+                                  if (url) setHeroOfferImage1(url);
                                   e.target.value = "";
                                 }}
                                 className="hidden"
@@ -6097,26 +6108,30 @@ export default function StandardAdminDashboard() {
                             </label>
                           </div>
                         </div>
-                        <input
-                          type="text"
-                          value={heroOfferImg1}
-                          onChange={(e) => setHeroOfferImg1(e.target.value)}
-                          placeholder="/products/indian-joypuri-221.jpg"
-                          className="w-full px-2.5 py-1 bg-slate-50 border border-amber-200 rounded-lg text-slate-900 text-[11px] font-mono"
-                        />
                       </div>
 
-                      <div className="p-2.5 rounded-xl bg-white border border-amber-200 space-y-2">
+                      <div className="p-2.5 rounded-lg bg-white border border-amber-200 space-y-2">
+                        <span className="text-[11px] font-semibold text-slate-700 block">
+                          Offer Image 2 (Right)
+                        </span>
                         <div className="flex items-center gap-2.5">
                           <img
-                            src={heroOfferImg2 || "/products/hijab-102.jpg"}
-                            alt="Hero Offer 2"
+                            src={heroOfferImage2 || "/products/hijab-102.jpg"}
+                            alt="Offer 2 Preview"
                             className="w-12 h-14 object-cover rounded-lg border border-amber-200 shrink-0"
                           />
-                          <div className="flex-1 min-w-0 space-y-1">
-                            <span className="text-[10px] font-semibold text-slate-700 block">Offer Image 2 (Right)</span>
-                            <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-semibold cursor-pointer transition">
-                              <span>{uploadingImageFor === "offer2" ? "Uploading..." : "Upload Offer 2"}</span>
+                          <div className="flex-1 min-w-0 space-y-1.5">
+                            <input
+                              type="text"
+                              value={heroOfferImage2}
+                              onChange={(e) => setHeroOfferImage2(e.target.value)}
+                              placeholder="/products/hijab-102.jpg"
+                              className="w-full px-2.5 py-1 bg-slate-50 border border-amber-200 rounded text-[11px] font-mono text-slate-900"
+                            />
+                            <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-semibold cursor-pointer transition">
+                              <span>
+                                {uploadingImageFor === "offer2" ? "Uploading..." : "Upload Offer 2"}
+                              </span>
                               <input
                                 type="file"
                                 accept="image/*"
@@ -6125,7 +6140,7 @@ export default function StandardAdminDashboard() {
                                   const file = e.target.files?.[0];
                                   if (!file) return;
                                   const url = await uploadImageFile(file, "offer2");
-                                  if (url) setHeroOfferImg2(url);
+                                  if (url) setHeroOfferImage2(url);
                                   e.target.value = "";
                                 }}
                                 className="hidden"
@@ -6133,13 +6148,6 @@ export default function StandardAdminDashboard() {
                             </label>
                           </div>
                         </div>
-                        <input
-                          type="text"
-                          value={heroOfferImg2}
-                          onChange={(e) => setHeroOfferImg2(e.target.value)}
-                          placeholder="/products/hijab-102.jpg"
-                          className="w-full px-2.5 py-1 bg-slate-50 border border-amber-200 rounded-lg text-slate-900 text-[11px] font-mono"
-                        />
                       </div>
                     </div>
                   </div>

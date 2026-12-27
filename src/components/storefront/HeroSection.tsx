@@ -8,8 +8,8 @@ interface HeroSectionProps {
   onExploreHijabs: () => void;
   heroVideoUrl?: string;
   heroPosterUrl?: string;
-  heroOfferImg1?: string;
-  heroOfferImg2?: string;
+  heroOfferImage1?: string;
+  heroOfferImage2?: string;
   heroBadge?: string;
   heroTitle?: string;
   heroHighlight?: string;
@@ -30,8 +30,8 @@ export function HeroSection({
   onExploreHijabs,
   heroVideoUrl = "/videos/hijab-lookbook.mp4",
   heroPosterUrl = "/videos/hijab-lookbook-poster.jpg",
-  heroOfferImg1 = "/products/indian-joypuri-221.jpg",
-  heroOfferImg2 = "/products/hijab-102.jpg",
+  heroOfferImage1 = "/products/indian-joypuri-221.jpg",
+  heroOfferImage2 = "/products/hijab-102.jpg",
   heroBadge = "Spring / Eid 2026 Collection",
   heroTitle = "Modest Elegance &",
   heroHighlight = "Designer Collections.",
@@ -122,10 +122,10 @@ export function HeroSection({
         </button>
       )}
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-14 grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-10 lg:gap-12 items-center">
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-7 sm:py-12 lg:py-14 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 lg:gap-12 items-center">
         {/* Left Editorial Copy */}
-        <div className="lg:col-span-6 space-y-4 sm:space-y-5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/75 backdrop-blur-xs border border-[#E7E2DA] text-[10px] uppercase tracking-[0.22em] text-[#9A7B4F] font-semibold">
+        <div className="lg:col-span-6 space-y-3.5 sm:space-y-5 text-center lg:text-left">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/80 backdrop-blur-xs border border-[#E7E2DA] text-[10px] uppercase tracking-[0.22em] text-[#9A7B4F] font-semibold">
             <Sparkles className="w-3.5 h-3.5 shrink-0" />
             <span>{heroBadge}</span>
           </div>
@@ -135,14 +135,14 @@ export function HeroSection({
             <span className="italic text-[#9A7B4F]">{heroHighlight}</span>
           </h1>
 
-          <p className="text-[#44403C] text-xs sm:text-sm max-w-lg leading-relaxed font-normal">
+          <p className="text-[#44403C] text-xs sm:text-sm max-w-lg mx-auto lg:mx-0 leading-relaxed font-normal">
             {heroDescription}
           </p>
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
+          <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 sm:gap-3 pt-1">
             <a
               href="#collection"
-              className="min-h-[44px] px-6 py-3 bg-[#1C1917] hover:bg-black text-[#FAF8F5] text-xs uppercase tracking-[0.16em] font-medium transition flex items-center gap-2 shadow-sm"
+              className="min-h-[42px] px-5 sm:px-6 py-2.5 sm:py-3 rounded-lg bg-[#1C1917] hover:bg-black text-[#FAF8F5] text-xs uppercase tracking-[0.16em] font-medium transition flex items-center gap-2 shadow-sm"
             >
               <span>View Products</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -151,15 +151,15 @@ export function HeroSection({
             <button
               type="button"
               onClick={onExploreHijabs}
-              className="min-h-[44px] px-5 py-3 bg-white/80 hover:bg-white backdrop-blur-xs border border-[#1C1917]/30 hover:border-[#1C1917] text-[#1C1917] text-xs uppercase tracking-[0.16em] font-medium transition cursor-pointer"
+              className="min-h-[42px] px-5 py-2.5 sm:py-3 rounded-lg bg-white/85 hover:bg-white backdrop-blur-xs border border-[#1C1917]/30 hover:border-[#1C1917] text-[#1C1917] text-xs uppercase tracking-[0.16em] font-medium transition cursor-pointer"
             >
               Explore Hijabs
             </button>
           </div>
 
-          <div className="grid grid-cols-3 gap-3 pt-4 border-t border-[#D6CFC4]/80 max-w-md text-[11px] text-[#44403C]">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 pt-4 border-t border-[#D6CFC4]/80 max-w-md mx-auto lg:mx-0 text-[11px] text-[#44403C]">
             <div>
-              <span className="font-serif text-base text-[#1C1917] block">21 Designs</span>
+              <span className="font-serif text-base text-[#1C1917] block">21+ Designs</span>
               <span>Original Catalog</span>
             </div>
             <div>
@@ -173,48 +173,36 @@ export function HeroSection({
           </div>
         </div>
 
-        {/* Right Dual Offer Image Cards (Clean, No Price Bar, Mobile Optimized) */}
+        {/* Right Dual Offer Image Cards (Clean, No Price Strip, Mobile-Optimized) */}
         <div className="lg:col-span-6 grid grid-cols-2 gap-3 sm:gap-5 lg:gap-6 items-start">
           <a
-            href="#collection"
-            className="group block rounded-2xl overflow-hidden bg-[#EBE6DD] border-2 border-white/90 shadow-xl ring-1 ring-[#C5A880]/30 transition hover:-translate-y-1 hover:shadow-2xl"
+            href="#new-arrivals"
+            className="group block relative aspect-[3/4] rounded-2xl overflow-hidden bg-[#EBE6DD] border-2 border-white/90 shadow-xl hover:shadow-2xl transition duration-500"
           >
-            <div className="relative aspect-[4/5] sm:aspect-[3/4] w-full overflow-hidden">
-              <Image
-                src={heroOfferImg1 || "/products/indian-joypuri-221.jpg"}
-                alt="Special Offer 1"
-                fill
-                priority
-                unoptimized={Boolean(
-                  heroOfferImg1?.startsWith("/api/") ||
-                    heroOfferImg1?.startsWith("http") ||
-                    heroOfferImg1?.startsWith("data:")
-                )}
-                sizes="(max-width: 1024px) 46vw, 25vw"
-                className="object-cover group-hover:scale-105 transition duration-700"
-              />
-            </div>
+            <Image
+              src={heroOfferImage1 || "/products/indian-joypuri-221.jpg"}
+              alt="Special Offer 1"
+              fill
+              priority
+              unoptimized={Boolean(heroOfferImage1?.startsWith("/api/") || heroOfferImage1?.startsWith("http") || heroOfferImage1?.startsWith("data:"))}
+              sizes="(max-width: 1024px) 46vw, 26vw"
+              className="object-cover group-hover:scale-105 transition duration-700"
+            />
           </a>
 
           <a
             href="#collection"
-            className="group block mt-3 sm:mt-8 lg:mt-10 rounded-2xl overflow-hidden bg-[#EBE6DD] border-2 border-white/90 shadow-xl ring-1 ring-[#C5A880]/30 transition hover:-translate-y-1 hover:shadow-2xl"
+            className="group block relative aspect-[3/4] rounded-2xl overflow-hidden bg-[#EBE6DD] border-2 border-white/90 shadow-xl hover:shadow-2xl transition duration-500 lg:mt-8"
           >
-            <div className="relative aspect-[4/5] sm:aspect-[3/4] w-full overflow-hidden">
-              <Image
-                src={heroOfferImg2 || "/products/hijab-102.jpg"}
-                alt="Special Offer 2"
-                fill
-                priority
-                unoptimized={Boolean(
-                  heroOfferImg2?.startsWith("/api/") ||
-                    heroOfferImg2?.startsWith("http") ||
-                    heroOfferImg2?.startsWith("data:")
-                )}
-                sizes="(max-width: 1024px) 46vw, 25vw"
-                className="object-cover group-hover:scale-105 transition duration-700"
-              />
-            </div>
+            <Image
+              src={heroOfferImage2 || "/products/hijab-102.jpg"}
+              alt="Special Offer 2"
+              fill
+              priority
+              unoptimized={Boolean(heroOfferImage2?.startsWith("/api/") || heroOfferImage2?.startsWith("http") || heroOfferImage2?.startsWith("data:"))}
+              sizes="(max-width: 1024px) 46vw, 26vw"
+              className="object-cover group-hover:scale-105 transition duration-700"
+            />
           </a>
         </div>
       </div>
