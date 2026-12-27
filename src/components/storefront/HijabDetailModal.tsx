@@ -3,11 +3,13 @@
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import {
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Heart,
   Layers,
+  Link2,
   MessageCircle,
   Minus,
   Phone,
@@ -21,7 +23,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { formatBdWhatsAppUrl, ProductReview, StoreProduct } from "@/lib/storeData";
+import { formatBdWhatsAppUrl, getProductSlug, ProductReview, resolveProductPricing, StoreProduct } from "@/lib/storeData";
 import { ProductReviewsSection } from "@/components/storefront/ProductReviewsSection";
 
 interface HijabDetailModalProps {
@@ -90,6 +92,7 @@ export function HijabDetailModal({
   }
 
   const [activeIdx, setActiveIdx] = useState<number>(0);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [openAccordion, setOpenAccordion] = useState<"care" | "delivery" | null>("delivery");
   const [isZoomed, setIsZoomed] = useState<boolean>(false);
   const [zoomOrigin, setZoomOrigin] = useState<{ x: number; y: number }>({ x: 50, y: 50 });
@@ -97,6 +100,7 @@ export function HijabDetailModal({
   useEffect(() => {
     setActiveIdx(0);
     setIsZoomed(false);
+    setCopiedLink(false);
   }, [product.id, product.image]);
 
   const handleImageMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -110,12 +114,19 @@ export function HijabDetailModal({
   const safeIdx = activeIdx < galleryImages.length ? activeIdx : 0;
   const mainImage = galleryImages[safeIdx] || product.image;
 
-  const activeColorObj = product.colors.find((c) => c.name === selColor);
-  const activeUnitPrice = activeColorObj?.price ?? product.price;
-  const compareAt =
-    product.compareAtPrice && product.compareAtPrice > activeUnitPrice
-      ? product.compareAtPrice
-      : null;
+  const { finalPrice: activeUnitPrice, regularPrice: compareAt, discountPercent, savings } =
+    resolveProductPricing(product, selColor, selSize);
+  const productSlugUrl = `/product/${getProductSlug(product)}`;
+
+  const handleCopyProductLink = () => {
+    const fullUrl =
+      typeof window !== "undefined" ? `${window.location.origin}${productSlugUrl}` : productSlugUrl;
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(fullUrl).catch(() => {});
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 1800);
+    }
+  };
 
   const handlePrevImage = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -276,6 +287,27 @@ export function HijabDetailModal({
                 <span className="text-[10px] uppercase tracking-[0.22em] text-[#9A7B4F] font-semibold">
                   {product.fabric}
                 </span>
+                <span className="px-2 py-0.5 rounded bg-white border border-[#E7E2DA] font-mono text-[10px] text-[#57534E]">
+                  SKU: {product.id}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopyProductLink}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white hover:bg-[#F0ECE4] border border-[#E7E2DA] text-[10px] text-[#57534E] hover:text-[#1C1917] transition cursor-pointer"
+                  title="Copy SEO Product URL"
+                >
+                  {copiedLink ? (
+                    <>
+                      <Check className="w-3 h-3 text-emerald-600" />
+                      <span className="text-emerald-700 font-medium">Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Link2 className="w-3 h-3 text-[#9A7B4F]" />
+                      <span>Copy Link</span>
+                    </>
+                  )}
+                </button>
                 {product.isHot && (
                   <span className="px-2 py-0.5 rounded bg-rose-600 text-white text-[9px] uppercase tracking-wider font-semibold">
                     HOT
@@ -290,14 +322,19 @@ export function HijabDetailModal({
               <h2 className="font-serif text-2xl sm:text-[26px] font-normal text-[#1C1917] leading-tight">
                 {product.name}
               </h2>
-              <div className="flex items-center justify-between pt-1">
-                <div className="flex items-baseline gap-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="font-serif text-2xl font-bold text-[#1C1917]">
                     ৳ {activeUnitPrice.toLocaleString()}
                   </span>
                   {compareAt && (
-                    <span className="text-xs text-[#78716C] line-through">
+                    <span className="text-sm text-[#78716C] line-through">
                       ৳ {compareAt.toLocaleString()}
+                    </span>
+                  )}
+                  {discountPercent > 0 && (
+                    <span className="px-2 py-0.5 rounded bg-emerald-700 text-white text-[10px] uppercase tracking-wider font-semibold">
+                      {discountPercent}% OFF {savings > 0 ? `• Save ৳${savings.toLocaleString()}` : ""}
                     </span>
                   )}
                 </div>
@@ -374,20 +411,32 @@ export function HijabDetailModal({
                   Dimension / Fit
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {product.sizes.map((sz) => (
-                    <button
-                      key={sz}
-                      type="button"
-                      onClick={() => setSelSize(sz)}
-                      className={`px-3 py-1.5 border text-[11px] transition cursor-pointer ${
-                        selSize === sz
-                          ? "border-[#1C1917] bg-[#1C1917] text-white font-semibold"
-                          : "border-[#E7E2DA] bg-white text-[#44403C] hover:border-[#B59461]"
-                      }`}
-                    >
-                      {sz}
-                    </button>
-                  ))}
+                  {product.sizes.map((sz) => {
+                    const szPrice = product.sizePrices?.[sz];
+                    return (
+                      <button
+                        key={sz}
+                        type="button"
+                        onClick={() => setSelSize(sz)}
+                        className={`px-3 py-1.5 border text-[11px] transition cursor-pointer flex items-center gap-1.5 ${
+                          selSize === sz
+                            ? "border-[#1C1917] bg-[#1C1917] text-white font-semibold"
+                            : "border-[#E7E2DA] bg-white text-[#44403C] hover:border-[#B59461]"
+                        }`}
+                      >
+                        <span>{sz}</span>
+                        {szPrice && szPrice > 0 && (
+                          <span
+                            className={`text-[10px] font-mono ${
+                              selSize === sz ? "text-[#e2c9a2]" : "text-[#9A7B4F]"
+                            }`}
+                          >
+                            ৳{szPrice.toLocaleString()}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}

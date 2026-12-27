@@ -3,7 +3,7 @@
 import React from "react";
 import Image from "next/image";
 import { Heart, ShoppingBag, Star } from "lucide-react";
-import { StoreProduct } from "@/lib/storeData";
+import { getProductSlug, resolveProductPricing, StoreProduct } from "@/lib/storeData";
 
 interface ProductCardProps {
   product: StoreProduct;
@@ -29,12 +29,9 @@ export function ProductCard({
   averageRating = 0,
 }: ProductCardProps) {
   const activeColorName = selectedColorName || product.colors[0]?.name;
-  const activeColorObj = product.colors.find((c) => c.name === activeColorName);
-  const displayPrice = activeColorObj?.price ?? product.price;
-  const compareAt = product.compareAtPrice && product.compareAtPrice > displayPrice ? product.compareAtPrice : null;
-  const discountPct =
-    product.discountPercent ||
-    (compareAt ? Math.round(((compareAt - displayPrice) / compareAt) * 100) : 0);
+  const { finalPrice: displayPrice, regularPrice: compareAt, discountPercent: discountPct } =
+    resolveProductPricing(product, activeColorName, product.sizes[0]);
+  const productUrl = `/product/${getProductSlug(product)}`;
 
   return (
     <div className="group bg-white border border-[#E7E2DA] hover:border-[#B59461] transition flex flex-col justify-between">
@@ -120,12 +117,18 @@ export function ProductCard({
             </div>
           </div>
 
-          <h3
-            onClick={onOpenModal}
-            className="font-serif text-sm sm:text-base font-medium text-[#1C1917] group-hover:text-[#9A7B4F] transition cursor-pointer line-clamp-2"
+          <a
+            href={productUrl}
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenModal();
+            }}
+            className="block"
           >
-            {product.name}
-          </h3>
+            <h3 className="font-serif text-sm sm:text-base font-medium text-[#1C1917] group-hover:text-[#9A7B4F] transition cursor-pointer line-clamp-2">
+              {product.name}
+            </h3>
+          </a>
           <p className="text-[11px] text-[#78716C] mt-0.5">
             Color: <span className="text-[#44403C]">{activeColorName}</span>
           </p>
@@ -139,13 +142,18 @@ export function ProductCard({
         </div>
 
         <div className="pt-2.5 border-t border-[#F0ECE4] flex items-center justify-between gap-2">
-          <div className="flex items-baseline gap-1.5">
-            <span className="font-serif font-semibold text-sm sm:text-base text-[#1C1917]">
+          <div className="flex flex-wrap items-baseline gap-1.5">
+            <span className="font-serif font-bold text-sm sm:text-base text-[#1C1917]">
               ৳ {displayPrice.toLocaleString()}
             </span>
             {compareAt && (
               <span className="text-[11px] text-[#78716C] line-through">
                 ৳ {compareAt.toLocaleString()}
+              </span>
+            )}
+            {discountPct > 0 && (
+              <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
+                -{discountPct}%
               </span>
             )}
           </div>

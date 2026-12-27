@@ -58,6 +58,7 @@ export interface StoreProduct {
   fabric: string;
   colors: ProductColorOption[];
   sizes: string[];
+  sizePrices?: Record<string, number>;
   lengths?: string[];
   status: "In Stock" | "Low Stock" | "Out of Stock";
   image: string;
@@ -723,4 +724,91 @@ export function formatBdWhatsAppUrl(phone: string, message?: string): string {
   const base = `https://wa.me/${normalized}`;
   return message ? `${base}?text=${encodeURIComponent(message)}` : base;
 }
+
+/** Generates a clean, unique, SEO-friendly URL slug ending with the product SKU/ID. */
+export function getProductSlug(product: Pick<StoreProduct, "id" | "name">): string {
+  const cleanName = (product.name || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 64);
+  const cleanId = (product.id || "").toLowerCase().replace(/[^a-z0-9-]+/g, "-");
+  return cleanName ? `${cleanName}-${cleanId}` : cleanId;
+}
+
+/** Finds a product by full SEO slug or direct SKU/ID. */
+export function findProductBySlug(products: StoreProduct[], slug: string): StoreProduct | undefined {
+  const normalized = decodeURIComponent(slug || "").trim().toLowerCase();
+  if (!normalized) return undefined;
+  return (
+    products.find((p) => getProductSlug(p) === normalized) ||
+    products.find((p) => p.id.toLowerCase() === normalized) ||
+    products.find((p) => normalized.endsWith(`-${p.id.toLowerCase()}`))
+  );
+}
+
+/** Computes effective selling price, regular (crossed-out) price, discount %, and savings. */
+export function resolveProductPricing(
+  product: StoreProduct,
+  selectedColorName?: string,
+  selectedSize?: string
+): {
+  finalPrice: number;
+  regularPrice: number | null;
+  discountPercent: number;
+  savings: number;
+} {
+  const sizeOverride =
+    selectedSize && product.sizePrices && Number(product.sizePrices[selectedSize]) > 0
+      ? Number(product.sizePrices[selectedSize])
+      : null;
+  const colorObj = selectedColorName
+    ? product.colors.find((c) => c.name === selectedColorName)
+    : undefined;
+  const colorOverride =
+    colorObj?.price !== undefined && Number(colorObj.price) > 0 ? Number(colorObj.price) : null;
+
+  const basePrice = sizeOverride ?? colorOverride ?? (Number(product.price) || 0);
+  const rawCompare =
+    product.compareAtPrice !== undefined && Number(product.compareAtPrice) > 0
+      ? Number(product.compareAtPrice)
+      : null;
+  const rawDisc =
+    product.discountPercent !== undefined && Number(product.discountPercent) > 0
+      ? Number(product.discountPercent)
+      : 0;
+
+  // If a size/color override is active and has no higher compareAtPrice, apply discount% if present
+  if (rawCompare && rawCompare > basePrice) {
+    const pct =
+      rawDisc > 0 && rawDisc < 100
+        ? Math.round(rawDisc)
+        : Math.round(((rawCompare - basePrice) / rawCompare) * 100);
+    return {
+      finalPrice: basePrice,
+      regularPrice: rawCompare,
+      discountPercent: pct,
+      savings: rawCompare - basePrice,
+    };
+  }
+
+  if (rawDisc > 0 && rawDisc < 100) {
+    const reg = Math.max(basePrice, rawCompare || 0);
+    const sale = Math.round(reg * (1 - rawDisc / 100));
+    return {
+      finalPrice: sale,
+      regularPrice: reg,
+      discountPercent: Math.round(rawDisc),
+      savings: reg - sale,
+    };
+  }
+
+  return {
+    finalPrice: basePrice,
+    regularPrice: null,
+    discountPercent: 0,
+    savings: 0,
+  };
+}
+
 

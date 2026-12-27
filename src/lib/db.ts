@@ -377,6 +377,7 @@ async function createTables(pool: Pool): Promise<void> {
   const productCols: [string, string][] = [
     ["compare_at_price", "INT NULL"],
     ["discount_percent", "INT NULL"],
+    ["size_prices_json", "JSON NULL"],
     ["images_json", "JSON NULL"],
     ["description", "LONGTEXT NULL"],
     ["is_hot", "TINYINT(1) NOT NULL DEFAULT 0"],
@@ -586,6 +587,7 @@ export function mapProductRow(r: RowDataPacket): StoreProduct {
     fabric: r.fabric,
     colors: parseJson(r.colors_json, []),
     sizes: parseJson(r.sizes_json, []),
+    sizePrices: r.size_prices_json ? parseJson(r.size_prices_json, undefined) : undefined,
     lengths: r.lengths_json ? parseJson(r.lengths_json, undefined) : undefined,
     status: r.status,
     image: r.image,

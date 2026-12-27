@@ -2,8 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
-import { ArrowLeft, ChevronLeft, ChevronRight, MessageCircle, Minus, Phone, Plus, Ruler, Scissors, X } from "lucide-react";
-import { formatBdWhatsAppUrl, LENGTH_FIT_GUIDE, ProductReview, StoreProduct } from "@/lib/storeData";
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Link2, MessageCircle, Minus, Phone, Plus, Ruler, Scissors, X } from "lucide-react";
+import { formatBdWhatsAppUrl, getProductSlug, LENGTH_FIT_GUIDE, ProductReview, resolveProductPricing, StoreProduct } from "@/lib/storeData";
 import { ProductReviewsSection } from "@/components/storefront/ProductReviewsSection";
 
 interface ProductModalProps {
@@ -64,20 +64,30 @@ export function ProductModal({
   }
 
   const [activeIdx, setActiveIdx] = useState<number>(0);
+  const [copiedLink, setCopiedLink] = useState(false);
   useEffect(() => {
     setActiveIdx(0);
+    setCopiedLink(false);
   }, [product.id, product.image]);
 
   const safeIdx = activeIdx < galleryImages.length ? activeIdx : 0;
   const activeImage = galleryImages[safeIdx] || product.image;
 
-  const activeColorObj = product.colors.find((c) => c.name === selColor);
-  const activeUnitPrice = activeColorObj?.price ?? product.price;
-  const compareAt =
-    product.compareAtPrice && product.compareAtPrice > activeUnitPrice
-      ? product.compareAtPrice
-      : null;
-  const whatsappMessage = `Assalamu Alaikum! I want to order "${product.name}" (Shade: ${selColor}, Size: ${selSize}${selLength ? `, Length: ${selLength}` : ""}, Qty: ${selQty}) — Total ৳${(activeUnitPrice * selQty).toLocaleString()}.`;
+  const { finalPrice: activeUnitPrice, regularPrice: compareAt, discountPercent, savings } =
+    resolveProductPricing(product, selColor, selSize);
+  const productSlugUrl = `/product/${getProductSlug(product)}`;
+
+  const handleCopyProductLink = () => {
+    const fullUrl =
+      typeof window !== "undefined" ? `${window.location.origin}${productSlugUrl}` : productSlugUrl;
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(fullUrl).catch(() => {});
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 1800);
+    }
+  };
+
+  const whatsappMessage = `Assalamu Alaikum! I want to order "${product.name}" (SKU: ${product.id}, Shade: ${selColor}, Size: ${selSize}${selLength ? `, Length: ${selLength}` : ""}, Qty: ${selQty}) — Total ৳${(activeUnitPrice * selQty).toLocaleString()}.`;
   return (
     <div className="fixed inset-0 z-50 bg-white overflow-y-auto">
       <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-xs border-b border-[#E7E2DA] px-4 sm:px-8 py-3 flex items-center justify-between">
@@ -173,20 +183,48 @@ export function ProductModal({
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <span className="text-[10px] uppercase tracking-widest text-[#9A7B4F] font-semibold">
-                    {product.category}
-                    {product.subCategory ? ` • ${product.subCategory}` : ""} • {product.fabric}
-                  </span>
-                  <h3 className="font-serif text-xl sm:text-2xl font-medium text-[#1C1917] mt-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[10px] uppercase tracking-widest text-[#9A7B4F] font-semibold">
+                      {product.category}
+                      {product.subCategory ? ` • ${product.subCategory}` : ""} • {product.fabric}
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-[#FAF8F5] border border-[#E7E2DA] font-mono text-[10px] text-[#57534E]">
+                      SKU: {product.id}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleCopyProductLink}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FAF8F5] hover:bg-[#F0ECE4] border border-[#E7E2DA] text-[10px] text-[#57534E] hover:text-[#1C1917] transition cursor-pointer"
+                      title="Copy SEO Product URL"
+                    >
+                      {copiedLink ? (
+                        <>
+                          <Check className="w-3 h-3 text-emerald-600" />
+                          <span className="text-emerald-700 font-medium">Link Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Link2 className="w-3 h-3 text-[#9A7B4F]" />
+                          <span>Copy Link</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <h3 className="font-serif text-xl sm:text-2xl font-medium text-[#1C1917] mt-1">
                     {product.name}
                   </h3>
-                  <div className="flex flex-wrap items-center gap-2 mt-1">
-                    <span className="font-serif text-lg font-bold text-[#1C1917]">
+                  <div className="flex flex-wrap items-center gap-2.5 mt-1.5">
+                    <span className="font-serif text-2xl font-bold text-[#1C1917]">
                       ৳ {activeUnitPrice.toLocaleString()}
                     </span>
                     {compareAt && (
-                      <span className="text-xs text-[#78716C] line-through">
+                      <span className="text-sm text-[#78716C] line-through">
                         ৳ {compareAt.toLocaleString()}
+                      </span>
+                    )}
+                    {discountPercent > 0 && (
+                      <span className="px-2 py-0.5 rounded bg-emerald-700 text-white text-[10px] uppercase tracking-wider font-semibold">
+                        {discountPercent}% OFF {savings > 0 ? `• Save ৳${savings.toLocaleString()}` : ""}
                       </span>
                     )}
                     {product.isHot && (
@@ -251,20 +289,32 @@ export function ProductModal({
               <div>
                 <label className="block text-[#57534E] text-[11px] mb-1.5">Body Size</label>
                 <div className="flex flex-wrap gap-1.5">
-                  {product.sizes.map((sz) => (
-                    <button
-                      key={sz}
-                      type="button"
-                      onClick={() => setSelSize(sz)}
-                      className={`px-3 py-1.5 border font-mono text-[11px] cursor-pointer transition ${
-                        selSize === sz
-                          ? "border-[#1C1917] bg-[#1C1917] text-white font-bold"
-                          : "border-[#E7E2DA] bg-white text-[#44403C]"
-                      }`}
-                    >
-                      {sz}
-                    </button>
-                  ))}
+                  {product.sizes.map((sz) => {
+                    const szPrice = product.sizePrices?.[sz];
+                    return (
+                      <button
+                        key={sz}
+                        type="button"
+                        onClick={() => setSelSize(sz)}
+                        className={`px-3 py-1.5 border font-mono text-[11px] cursor-pointer transition flex items-center gap-1.5 ${
+                          selSize === sz
+                            ? "border-[#1C1917] bg-[#1C1917] text-white font-bold"
+                            : "border-[#E7E2DA] bg-white text-[#44403C] hover:border-[#B59461]"
+                        }`}
+                      >
+                        <span>{sz}</span>
+                        {szPrice && szPrice > 0 && (
+                          <span
+                            className={`text-[10px] ${
+                              selSize === sz ? "text-[#e2c9a2]" : "text-[#9A7B4F]"
+                            }`}
+                          >
+                            ৳{szPrice.toLocaleString()}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 

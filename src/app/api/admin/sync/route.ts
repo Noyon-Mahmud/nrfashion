@@ -16,8 +16,8 @@ export async function POST(req: NextRequest) {
       for (let i = 0; i < data.length; i++) {
         const p = data[i];
         await pool.query(
-          `INSERT INTO products (id, name, category, sub_category, price, compare_at_price, discount_percent, cost_price, stock, fabric, colors_json, sizes_json, lengths_json, status, image, images_json, description, is_hot, is_best_seller, combo_offer_json, sort_order)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO products (id, name, category, sub_category, price, compare_at_price, discount_percent, cost_price, stock, fabric, colors_json, sizes_json, size_prices_json, lengths_json, status, image, images_json, description, is_hot, is_best_seller, combo_offer_json, sort_order)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             p.id,
             p.name,
@@ -31,6 +31,7 @@ export async function POST(req: NextRequest) {
             p.fabric || "",
             JSON.stringify(p.colors || []),
             JSON.stringify(p.sizes || []),
+            p.sizePrices && Object.keys(p.sizePrices).length > 0 ? JSON.stringify(p.sizePrices) : null,
             p.lengths ? JSON.stringify(p.lengths) : null,
             p.status || "In Stock",
             p.image || "",

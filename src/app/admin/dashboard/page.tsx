@@ -1002,6 +1002,7 @@ export default function StandardAdminDashboard() {
     { name: "Warm Taupe", hex: "#8c6d58" },
   ]);
   const [newSizesText, setNewSizesText] = useState("S, M, L, XL");
+  const [newSizePrices, setNewSizePrices] = useState<Record<string, string>>({});
   const [newLengthsText, setNewLengthsText] = useState("");
 
   // Custom Categories & Main/Sub Menu State
@@ -7701,6 +7702,14 @@ export default function StandardAdminDashboard() {
                       ? newColors
                       : [{ name: "Noir Black", hex: "#141414" }],
                   sizes: parsedSizes.length > 0 ? parsedSizes : ["Free Size"],
+                  sizePrices: (() => {
+                    const map: Record<string, number> = {};
+                    for (const sz of parsedSizes) {
+                      const v = Number(newSizePrices[sz]);
+                      if (v > 0) map[sz] = v;
+                    }
+                    return Object.keys(map).length > 0 ? map : undefined;
+                  })(),
                   lengths: parsedLengths.length > 0 ? parsedLengths : undefined,
                   status: stockNum > 10 ? "In Stock" : stockNum > 0 ? "Low Stock" : "Out of Stock",
                   image: newImage || newImages[0] || "/products/indian-joypuri-221.jpg",
@@ -7728,6 +7737,7 @@ export default function StandardAdminDashboard() {
                 setNewStock("25");
                 setNewImage("");
                 setNewImages([]);
+                setNewSizePrices({});
                 setNewDescription("");
                 setNewIsHot(false);
                 setNewIsBestSeller(false);
@@ -8083,6 +8093,44 @@ export default function StandardAdminDashboard() {
                     placeholder="S, M, L, XL"
                     className="w-full px-3 py-1.5 bg-slate-50 border border-sky-200 rounded-xl text-slate-900 focus:border-sky-500 focus:outline-none"
                   />
+                  {(() => {
+                    const sizeList = newSizesText
+                      .split(",")
+                      .map((s) => s.trim())
+                      .filter(Boolean);
+                    if (sizeList.length === 0) return null;
+                    return (
+                      <div className="pt-1.5 space-y-1">
+                        <span className="text-[10px] font-medium text-sky-700 block">
+                          সাইজ অনুযায়ী প্রাইস (অপশনাল — খালি রাখলে মেইন প্রাইস থাকবে)
+                        </span>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {sizeList.map((sz) => (
+                            <div
+                              key={sz}
+                              className="flex items-center gap-1.5 bg-white border border-sky-200 rounded-lg px-2 py-1"
+                            >
+                              <span className="text-[10px] font-semibold text-slate-700 truncate flex-1">
+                                {sz}
+                              </span>
+                              <input
+                                type="number"
+                                value={newSizePrices[sz] ?? ""}
+                                onChange={(e) =>
+                                  setNewSizePrices((prev) => ({
+                                    ...prev,
+                                    [sz]: e.target.value,
+                                  }))
+                                }
+                                placeholder="৳ Price"
+                                className="w-20 px-1.5 py-0.5 bg-slate-50 border border-sky-100 rounded text-[11px] font-mono text-slate-900 focus:border-sky-500 focus:outline-none"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
                 <div className="space-y-1.5">
                   <label className="block text-slate-700 font-medium">
@@ -8192,9 +8240,18 @@ export default function StandardAdminDashboard() {
                 const cleanedLengths = (editingProduct.lengths || [])
                   .map((l) => l.trim())
                   .filter(Boolean);
+                const cleanedSizePrices: Record<string, number> = {};
+                if (editingProduct.sizePrices) {
+                  for (const sz of cleanedSizes) {
+                    const v = Number(editingProduct.sizePrices[sz]);
+                    if (v > 0) cleanedSizePrices[sz] = v;
+                  }
+                }
                 const updatedProduct: Product = {
                   ...editingProduct,
                   sizes: cleanedSizes.length > 0 ? cleanedSizes : ["Free Size"],
+                  sizePrices:
+                    Object.keys(cleanedSizePrices).length > 0 ? cleanedSizePrices : undefined,
                   lengths: cleanedLengths.length > 0 ? cleanedLengths : undefined,
                 };
                 setProducts(
@@ -8398,6 +8455,50 @@ export default function StandardAdminDashboard() {
                     placeholder="Free Size, S, M, L, XL"
                     className="w-full px-3 py-1.5 bg-white border border-sky-200 rounded-xl text-slate-900 focus:border-sky-500 focus:outline-none"
                   />
+                  {(() => {
+                    const sizeList = (editingProduct.sizes || [])
+                      .map((s) => s.trim())
+                      .filter(Boolean);
+                    if (sizeList.length === 0) return null;
+                    return (
+                      <div className="pt-1.5 space-y-1">
+                        <span className="text-[10px] font-medium text-sky-700 block">
+                          সাইজ অনুযায়ী প্রাইস (অপশনাল)
+                        </span>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {sizeList.map((sz) => (
+                            <div
+                              key={sz}
+                              className="flex items-center gap-1.5 bg-white border border-sky-200 rounded-lg px-2 py-1"
+                            >
+                              <span className="text-[10px] font-semibold text-slate-700 truncate flex-1">
+                                {sz}
+                              </span>
+                              <input
+                                type="number"
+                                value={editingProduct.sizePrices?.[sz] ?? ""}
+                                onChange={(e) => {
+                                  const nextMap = { ...(editingProduct.sizePrices || {}) };
+                                  const num = Number(e.target.value);
+                                  if (e.target.value && num > 0) {
+                                    nextMap[sz] = num;
+                                  } else {
+                                    delete nextMap[sz];
+                                  }
+                                  setEditingProduct({
+                                    ...editingProduct,
+                                    sizePrices: nextMap,
+                                  });
+                                }}
+                                placeholder="৳ Price"
+                                className="w-20 px-1.5 py-0.5 bg-slate-50 border border-sky-100 rounded text-[11px] font-mono text-slate-900 focus:border-sky-500 focus:outline-none"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
                 <div className="space-y-1.5">
                   <label className="block text-slate-700 font-medium">
