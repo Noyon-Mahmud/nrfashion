@@ -91,6 +91,11 @@ export function HijabDetailModal({
       }
     }
   }
+  for (const c of product.colors || []) {
+    if (c.image && !galleryImages.includes(c.image)) {
+      galleryImages.push(c.image);
+    }
+  }
 
   const [activeIdx, setActiveIdx] = useState<number>(0);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -99,10 +104,17 @@ export function HijabDetailModal({
   const [zoomOrigin, setZoomOrigin] = useState<{ x: number; y: number }>({ x: 50, y: 50 });
 
   useEffect(() => {
-    setActiveIdx(0);
+    const matchedColorImg = product.colors.find((c) => c.name === selColor)?.image;
+    if (matchedColorImg) {
+      const idx = galleryImages.indexOf(matchedColorImg);
+      setActiveIdx(idx >= 0 ? idx : 0);
+    } else {
+      setActiveIdx(0);
+    }
     setIsZoomed(false);
     setCopiedLink(false);
-  }, [product.id, product.image]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product.id, product.image, selColor]);
 
   const handleImageMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();

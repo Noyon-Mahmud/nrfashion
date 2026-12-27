@@ -8374,11 +8374,11 @@ export default function StandardAdminDashboard() {
                 )}
               </div>
 
-              {/* Colors with 1-Click Swatches & Per-Color Price */}
+              {/* Colors with 1-Click Swatches, Per-Color Price & Per-Color Image */}
               <div className="p-3 bg-slate-50 border border-sky-200 rounded-xl space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold text-slate-800">
-                    কালার ও কালার অনুযায়ী প্রাইস (Colors &amp; Price)
+                    কালার, প্রাইস ও কালার ছবি (Colors, Price &amp; Image)
                   </span>
                   <button
                     type="button"
@@ -8419,9 +8419,9 @@ export default function StandardAdminDashboard() {
                     </button>
                   ))}
                 </div>
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   {newColors.map((col, idx) => (
-                    <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                    <div key={idx} className="grid grid-cols-12 gap-1.5 items-center bg-white/80 p-1.5 rounded-lg border border-sky-100">
                       <input
                         type="color"
                         value={col.hex}
@@ -8430,7 +8430,7 @@ export default function StandardAdminDashboard() {
                             newColors.map((c, i) => (i === idx ? { ...c, hex: e.target.value } : c))
                           )
                         }
-                        className="col-span-2 h-8 w-full rounded border border-sky-200 cursor-pointer bg-white"
+                        className="col-span-1 h-8 w-full rounded border border-sky-200 cursor-pointer bg-white"
                       />
                       <input
                         type="text"
@@ -8441,7 +8441,7 @@ export default function StandardAdminDashboard() {
                           )
                         }
                         placeholder="Color name"
-                        className="col-span-5 px-2.5 py-1.5 bg-white border border-sky-200 rounded-lg"
+                        className="col-span-4 px-2 py-1.5 bg-white border border-sky-200 rounded-lg text-[11px]"
                       />
                       <input
                         type="number"
@@ -8455,9 +8455,47 @@ export default function StandardAdminDashboard() {
                             )
                           )
                         }
-                        placeholder="Price ৳ (opt)"
-                        className="col-span-4 px-2.5 py-1.5 bg-white border border-sky-200 rounded-lg font-mono"
+                        placeholder="Price ৳"
+                        className="col-span-3 px-2 py-1.5 bg-white border border-sky-200 rounded-lg font-mono text-[11px]"
                       />
+                      <div className="col-span-3 flex items-center gap-1.5">
+                        {col.image ? (
+                          <div className="relative w-8 h-8 rounded-md overflow-hidden border border-sky-300 shrink-0">
+                            <img src={col.image} alt={col.name} className="w-full h-full object-cover" />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setNewColors(
+                                  newColors.map((c, i) => (i === idx ? { ...c, image: undefined } : c))
+                                )
+                              }
+                              title="Remove color image"
+                              className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 bg-rose-600 text-white rounded-full flex items-center justify-center text-[8px] cursor-pointer"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ) : null}
+                        <label className="flex-1 text-center px-2 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-[10px] font-semibold cursor-pointer transition truncate">
+                          <span>{col.image ? "Change" : "+ ছবি"}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              const url = await uploadImageFile(file, "product-new");
+                              if (url) {
+                                setNewColors((prev) =>
+                                  prev.map((c, i) => (i === idx ? { ...c, image: url } : c))
+                                );
+                              }
+                              e.target.value = "";
+                            }}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
                       <button
                         type="button"
                         onClick={() => setNewColors(newColors.filter((_, i) => i !== idx))}
@@ -9120,7 +9158,7 @@ export default function StandardAdminDashboard() {
 
               <div className="p-3 bg-slate-50 border border-sky-200 rounded-xl space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-slate-800">Colors &amp; Per-Color Price</span>
+                  <span className="font-semibold text-slate-800">Colors, Price &amp; Color Image (কালার ছবি)</span>
                   <button
                     type="button"
                     onClick={() =>
@@ -9135,7 +9173,7 @@ export default function StandardAdminDashboard() {
                   </button>
                 </div>
                 {editingProduct.colors.map((col, idx) => (
-                  <div key={idx} className="grid grid-cols-12 gap-1.5 items-center">
+                  <div key={idx} className="grid grid-cols-12 gap-1.5 items-center bg-white/80 p-1.5 rounded-lg border border-sky-100">
                     <input
                       type="color"
                       value={col.hex}
@@ -9147,7 +9185,7 @@ export default function StandardAdminDashboard() {
                           ),
                         })
                       }
-                      className="col-span-2 h-7 w-full rounded border border-sky-200 bg-white cursor-pointer"
+                      className="col-span-1 h-7 w-full rounded border border-sky-200 bg-white cursor-pointer"
                     />
                     <input
                       type="text"
@@ -9160,7 +9198,7 @@ export default function StandardAdminDashboard() {
                           ),
                         })
                       }
-                      className="col-span-5 px-2 py-1 bg-white border border-sky-200 rounded-lg text-slate-900"
+                      className="col-span-4 px-2 py-1 bg-white border border-sky-200 rounded-lg text-slate-900 text-[11px]"
                     />
                     <input
                       type="number"
@@ -9176,8 +9214,56 @@ export default function StandardAdminDashboard() {
                         })
                       }
                       placeholder="Price ৳"
-                      className="col-span-4 px-2 py-1 bg-white border border-sky-200 rounded-lg font-mono text-slate-900"
+                      className="col-span-3 px-2 py-1 bg-white border border-sky-200 rounded-lg font-mono text-slate-900 text-[11px]"
                     />
+                    <div className="col-span-3 flex items-center gap-1.5">
+                      {col.image ? (
+                        <div className="relative w-7 h-7 rounded-md overflow-hidden border border-sky-300 shrink-0">
+                          <img src={col.image} alt={col.name} className="w-full h-full object-cover" />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditingProduct({
+                                ...editingProduct,
+                                colors: editingProduct.colors.map((c, i) =>
+                                  i === idx ? { ...c, image: undefined } : c
+                                ),
+                              })
+                            }
+                            title="Remove color image"
+                            className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 bg-rose-600 text-white rounded-full flex items-center justify-center text-[8px] cursor-pointer"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ) : null}
+                      <label className="flex-1 text-center px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-[10px] font-semibold cursor-pointer transition truncate">
+                        <span>{col.image ? "Change" : "+ ছবি"}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            const url = await uploadImageFile(file, "product-edit");
+                            if (url) {
+                              setEditingProduct((prev) =>
+                                prev
+                                  ? {
+                                      ...prev,
+                                      colors: prev.colors.map((c, i) =>
+                                        i === idx ? { ...c, image: url } : c
+                                      ),
+                                    }
+                                  : prev
+                              );
+                            }
+                            e.target.value = "";
+                          }}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
                     <button
                       type="button"
                       onClick={() =>

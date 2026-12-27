@@ -29,6 +29,8 @@ export function ProductCard({
   averageRating = 0,
 }: ProductCardProps) {
   const activeColorName = selectedColorName || product.colors[0]?.name;
+  const activeColorObj = product.colors.find((c) => c.name === activeColorName);
+  const displayImage = activeColorObj?.image || product.image;
   const { finalPrice: displayPrice, regularPrice: compareAt, discountPercent: discountPct } =
     resolveProductPricing(product, activeColorName, product.sizes[0]);
   const productUrl = `/product/${getProductSlug(product)}`;
@@ -37,11 +39,11 @@ export function ProductCard({
     <div className="group bg-white border border-[#E7E2DA] hover:border-[#B59461] transition flex flex-col justify-between">
       <div className="relative aspect-[3/4] bg-[#F3EFE8] overflow-hidden">
         <Image
-          src={product.image}
+          src={displayImage}
           alt={product.name}
           fill
           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw"
-          unoptimized={product.image.startsWith("data:")}
+          unoptimized={displayImage.startsWith("data:") || displayImage.startsWith("/api/") || displayImage.startsWith("http")}
           onClick={onOpenModal}
           className="object-cover group-hover:scale-105 transition duration-700 cursor-pointer"
         />

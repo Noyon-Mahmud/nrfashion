@@ -18,6 +18,7 @@ export interface ProductColorOption {
   name: string;
   hex: string;
   price?: number;
+  image?: string;
 }
 
 export interface ProductComboOffer {
