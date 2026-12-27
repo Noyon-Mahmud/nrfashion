@@ -134,6 +134,8 @@ export async function POST(req: NextRequest) {
         ["hero_highlight", String(data.heroHighlight ?? "Designer Collections.")],
         ["hero_description", String(data.heroDescription ?? "Explore authentic Malaysian readymade hijabs, full-coverage slab cotton khimars, exquisite Indian 3-pieces, Joypuri print suits, and trending co-ord sets.")],
         ["hero_poster_url", String(data.heroPosterUrl ?? "/videos/hijab-lookbook-poster.jpg")],
+        ["hero_offer_img_1", String(data.heroOfferImg1 ?? "/products/indian-joypuri-221.jpg")],
+        ["hero_offer_img_2", String(data.heroOfferImg2 ?? "/products/hijab-102.jpg")],
         ["delivery_inside", String(data.deliveryInside ?? "80")],
         ["delivery_outside", String(data.deliveryOutside ?? "150")],
         ["support_phone", String(data.supportPhone ?? "+880 1679-352270")],

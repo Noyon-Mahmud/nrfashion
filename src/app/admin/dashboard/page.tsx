@@ -57,6 +57,7 @@ import {
   formatBdWhatsAppUrl,
   ProductCategory,
   ProductColorOption,
+  getProductSlug,
   ProductReview,
   PromoBannerItem,
   STORE_CATEGORIES,
@@ -1085,8 +1086,10 @@ export default function StandardAdminDashboard() {
     "Explore authentic Malaysian readymade hijabs, full-coverage slab cotton khimars, exquisite Indian 3-pieces, Joypuri print suits, and trending co-ord sets."
   );
   const [heroPosterUrl, setHeroPosterUrl] = useState<string>("/videos/hijab-lookbook-poster.jpg");
+  const [heroOfferImg1, setHeroOfferImg1] = useState<string>("/products/indian-joypuri-221.jpg");
+  const [heroOfferImg2, setHeroOfferImg2] = useState<string>("/products/hijab-102.jpg");
   const [uploadingImageFor, setUploadingImageFor] = useState<
-    "product-new" | "product-edit" | "logo" | "poster" | "promo" | null
+    "product-new" | "product-edit" | "logo" | "poster" | "offer1" | "offer2" | "promo" | null
   >(null);
 
   // Promotional Poster Banners (2-3+ sections shown on Storefront)
@@ -1185,6 +1188,8 @@ export default function StandardAdminDashboard() {
             if (payload.settings.heroHighlight) setHeroHighlight(payload.settings.heroHighlight);
             if (payload.settings.heroDescription) setHeroDescription(payload.settings.heroDescription);
             if (payload.settings.heroPosterUrl) setHeroPosterUrl(payload.settings.heroPosterUrl);
+            if (payload.settings.heroOfferImg1) setHeroOfferImg1(payload.settings.heroOfferImg1);
+            if (payload.settings.heroOfferImg2) setHeroOfferImg2(payload.settings.heroOfferImg2);
             if (payload.settings.whatsappNumber) {
               setWhatsappNumber(payload.settings.whatsappNumber);
             }
@@ -1234,7 +1239,7 @@ export default function StandardAdminDashboard() {
 
   const uploadImageFile = async (
     file: File,
-    target: "product-new" | "product-edit" | "logo" | "poster" | "promo"
+    target: "product-new" | "product-edit" | "logo" | "poster" | "offer1" | "offer2" | "promo"
   ): Promise<string | null> => {
     setUploadingImageFor(target);
     try {
@@ -1270,6 +1275,8 @@ export default function StandardAdminDashboard() {
     heroHighlight,
     heroDescription,
     heroPosterUrl,
+    heroOfferImg1,
+    heroOfferImg2,
     deliveryInside,
     deliveryOutside,
     supportPhone,
@@ -3504,6 +3511,19 @@ export default function StandardAdminDashboard() {
 
                           <div className="flex items-center gap-1.5">
                             <button
+                              type="button"
+                              onClick={() => {
+                                const url = `${window.location.origin}/product/${getProductSlug(p)}`;
+                                navigator.clipboard?.writeText(url).catch(() => {});
+                                showToast(`Copied link: /product/${getProductSlug(p)}`);
+                              }}
+                              className="px-2 py-1 text-xs rounded-lg bg-sky-600/15 hover:bg-sky-600/25 text-sky-400 border border-sky-500/30 transition cursor-pointer inline-flex items-center gap-1"
+                              title="Copy Frontend Product Link"
+                            >
+                              <Copy className="w-3 h-3" />
+                              <span>Link</span>
+                            </button>
+                            <button
                               onClick={() => setEditingProduct(p)}
                               className="px-2.5 py-1 text-xs rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700 transition"
                             >
@@ -3640,6 +3660,28 @@ export default function StandardAdminDashboard() {
                             </td>
                             <td className="py-3.5 px-4 text-right">
                               <div className="flex items-center justify-end gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const url = `${window.location.origin}/product/${getProductSlug(p)}`;
+                                    navigator.clipboard?.writeText(url).catch(() => {});
+                                    showToast(`Copied frontend link for ${p.name}`);
+                                  }}
+                                  className="px-2.5 py-1 text-xs rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-500 border border-sky-500/30 transition cursor-pointer inline-flex items-center gap-1 font-medium"
+                                  title="Copy Frontend Product URL"
+                                >
+                                  <Copy className="w-3 h-3" />
+                                  <span>Copy Link</span>
+                                </button>
+                                <a
+                                  href={`/product/${getProductSlug(p)}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  title="Open Frontend Product Page"
+                                  className="p-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-700 transition"
+                                >
+                                  <ExternalLink className="w-3.5 h-3.5" />
+                                </a>
                                 <button
                                   onClick={() => setEditingProduct(p)}
                                   className="px-2.5 py-1 text-xs rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700 transition cursor-pointer"
@@ -6015,6 +6057,91 @@ export default function StandardAdminDashboard() {
                         className="hidden"
                       />
                     </label>
+                  </div>
+
+                  {/* Hero Right-Side 2 Offer Images (No Price Bar) */}
+                  <div className="pt-3 border-t border-amber-200/80 space-y-2.5">
+                    <div>
+                      <span className="text-[11px] font-semibold text-slate-800 block">
+                        Hero Banner 2 Offer Images (ব্যানার ভিডিওর ডান পাশের ২টি অফার ছবি)
+                      </span>
+                      <span className="text-[10px] text-slate-500">
+                        এই ২টি অফার ছবি ব্যানার ভিডিওর উপরে ক্লিনভাবে দেখাবে (নিচে কোনো প্রাইস থাকবে না)।
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="p-2.5 rounded-xl bg-white border border-amber-200 space-y-2">
+                        <div className="flex items-center gap-2.5">
+                          <img
+                            src={heroOfferImg1 || "/products/indian-joypuri-221.jpg"}
+                            alt="Hero Offer 1"
+                            className="w-12 h-14 object-cover rounded-lg border border-amber-200 shrink-0"
+                          />
+                          <div className="flex-1 min-w-0 space-y-1">
+                            <span className="text-[10px] font-semibold text-slate-700 block">Offer Image 1 (Left)</span>
+                            <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-semibold cursor-pointer transition">
+                              <span>{uploadingImageFor === "offer1" ? "Uploading..." : "Upload Offer 1"}</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                disabled={uploadingImageFor === "offer1"}
+                                onChange={async (e) => {
+                                  const file = e.target.files?.[0];
+                                  if (!file) return;
+                                  const url = await uploadImageFile(file, "offer1");
+                                  if (url) setHeroOfferImg1(url);
+                                  e.target.value = "";
+                                }}
+                                className="hidden"
+                              />
+                            </label>
+                          </div>
+                        </div>
+                        <input
+                          type="text"
+                          value={heroOfferImg1}
+                          onChange={(e) => setHeroOfferImg1(e.target.value)}
+                          placeholder="/products/indian-joypuri-221.jpg"
+                          className="w-full px-2.5 py-1 bg-slate-50 border border-amber-200 rounded-lg text-slate-900 text-[11px] font-mono"
+                        />
+                      </div>
+
+                      <div className="p-2.5 rounded-xl bg-white border border-amber-200 space-y-2">
+                        <div className="flex items-center gap-2.5">
+                          <img
+                            src={heroOfferImg2 || "/products/hijab-102.jpg"}
+                            alt="Hero Offer 2"
+                            className="w-12 h-14 object-cover rounded-lg border border-amber-200 shrink-0"
+                          />
+                          <div className="flex-1 min-w-0 space-y-1">
+                            <span className="text-[10px] font-semibold text-slate-700 block">Offer Image 2 (Right)</span>
+                            <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-semibold cursor-pointer transition">
+                              <span>{uploadingImageFor === "offer2" ? "Uploading..." : "Upload Offer 2"}</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                disabled={uploadingImageFor === "offer2"}
+                                onChange={async (e) => {
+                                  const file = e.target.files?.[0];
+                                  if (!file) return;
+                                  const url = await uploadImageFile(file, "offer2");
+                                  if (url) setHeroOfferImg2(url);
+                                  e.target.value = "";
+                                }}
+                                className="hidden"
+                              />
+                            </label>
+                          </div>
+                        </div>
+                        <input
+                          type="text"
+                          value={heroOfferImg2}
+                          onChange={(e) => setHeroOfferImg2(e.target.value)}
+                          placeholder="/products/hijab-102.jpg"
+                          className="w-full px-2.5 py-1 bg-slate-50 border border-amber-200 rounded-lg text-slate-900 text-[11px] font-mono"
+                        />
+                      </div>
+                    </div>
                   </div>
                 </div>
 

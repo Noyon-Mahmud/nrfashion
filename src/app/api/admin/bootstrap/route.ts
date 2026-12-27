@@ -114,6 +114,8 @@ export async function GET() {
         heroHighlight: settings.hero_highlight || "Designer Collections.",
         heroDescription: settings.hero_description || "Explore authentic Malaysian readymade hijabs, full-coverage slab cotton khimars, exquisite Indian 3-pieces, Joypuri print suits, and trending co-ord sets.",
         heroPosterUrl: settings.hero_poster_url || "/videos/hijab-lookbook-poster.jpg",
+        heroOfferImg1: settings.hero_offer_img_1 || "/products/indian-joypuri-221.jpg",
+        heroOfferImg2: settings.hero_offer_img_2 || "/products/hijab-102.jpg",
         deliveryInside: settings.delivery_inside || "80",
         deliveryOutside: settings.delivery_outside || "150",
         supportPhone: settings.support_phone || "+880 1679-352270",

@@ -8,6 +8,8 @@ interface HeroSectionProps {
   onExploreHijabs: () => void;
   heroVideoUrl?: string;
   heroPosterUrl?: string;
+  heroOfferImg1?: string;
+  heroOfferImg2?: string;
   heroBadge?: string;
   heroTitle?: string;
   heroHighlight?: string;
@@ -28,6 +30,8 @@ export function HeroSection({
   onExploreHijabs,
   heroVideoUrl = "/videos/hijab-lookbook.mp4",
   heroPosterUrl = "/videos/hijab-lookbook-poster.jpg",
+  heroOfferImg1 = "/products/indian-joypuri-221.jpg",
+  heroOfferImg2 = "/products/hijab-102.jpg",
   heroBadge = "Spring / Eid 2026 Collection",
   heroTitle = "Modest Elegance &",
   heroHighlight = "Designer Collections.",
@@ -169,41 +173,49 @@ export function HeroSection({
           </div>
         </div>
 
-        {/* Right Dual Editorial Lookbook Frames */}
-        <div className="lg:col-span-6 grid grid-cols-2 gap-3.5 sm:gap-6 items-start">
-          <div className="space-y-2">
-            <div className="relative aspect-[3/4] overflow-hidden bg-[#EBE6DD] border border-white/80 shadow-lg">
+        {/* Right Dual Offer Image Cards (Clean, No Price Bar, Mobile Optimized) */}
+        <div className="lg:col-span-6 grid grid-cols-2 gap-3 sm:gap-5 lg:gap-6 items-start">
+          <a
+            href="#collection"
+            className="group block rounded-2xl overflow-hidden bg-[#EBE6DD] border-2 border-white/90 shadow-xl ring-1 ring-[#C5A880]/30 transition hover:-translate-y-1 hover:shadow-2xl"
+          >
+            <div className="relative aspect-[4/5] sm:aspect-[3/4] w-full overflow-hidden">
               <Image
-                src="/products/indian-joypuri-221.jpg"
-                alt="Indian Joypuri 3pcs"
+                src={heroOfferImg1 || "/products/indian-joypuri-221.jpg"}
+                alt="Special Offer 1"
                 fill
                 priority
-                sizes="(max-width: 1024px) 45vw, 25vw"
-                className="object-cover hover:scale-105 transition duration-700"
+                unoptimized={Boolean(
+                  heroOfferImg1?.startsWith("/api/") ||
+                    heroOfferImg1?.startsWith("http") ||
+                    heroOfferImg1?.startsWith("data:")
+                )}
+                sizes="(max-width: 1024px) 46vw, 25vw"
+                className="object-cover group-hover:scale-105 transition duration-700"
               />
             </div>
-            <div className="flex justify-between items-center text-[11px] text-[#44403C] font-medium px-2.5 py-1.5 bg-white/80 backdrop-blur-xs border border-[#E7E2DA]/80">
-              <span className="truncate">Indian Joypuri 3pcs</span>
-              <span className="font-serif text-[#1C1917] shrink-0 ml-1">৳ 3,200</span>
-            </div>
-          </div>
+          </a>
 
-          <div className="space-y-2 mt-4 sm:mt-10">
-            <div className="relative aspect-[3/4] overflow-hidden bg-[#EBE6DD] border border-white/80 shadow-lg">
+          <a
+            href="#collection"
+            className="group block mt-3 sm:mt-8 lg:mt-10 rounded-2xl overflow-hidden bg-[#EBE6DD] border-2 border-white/90 shadow-xl ring-1 ring-[#C5A880]/30 transition hover:-translate-y-1 hover:shadow-2xl"
+          >
+            <div className="relative aspect-[4/5] sm:aspect-[3/4] w-full overflow-hidden">
               <Image
-                src="/products/hijab-102.jpg"
-                alt="Malaysian Readymade Hijab"
+                src={heroOfferImg2 || "/products/hijab-102.jpg"}
+                alt="Special Offer 2"
                 fill
                 priority
-                sizes="(max-width: 1024px) 45vw, 25vw"
-                className="object-cover hover:scale-105 transition duration-700"
+                unoptimized={Boolean(
+                  heroOfferImg2?.startsWith("/api/") ||
+                    heroOfferImg2?.startsWith("http") ||
+                    heroOfferImg2?.startsWith("data:")
+                )}
+                sizes="(max-width: 1024px) 46vw, 25vw"
+                className="object-cover group-hover:scale-105 transition duration-700"
               />
             </div>
-            <div className="flex justify-between items-center text-[11px] text-[#44403C] font-medium px-2.5 py-1.5 bg-white/80 backdrop-blur-xs border border-[#E7E2DA]/80">
-              <span className="truncate">Malaysian Hijab</span>
-              <span className="font-serif text-[#1C1917] shrink-0 ml-1">৳ 650</span>
-            </div>
-          </div>
+          </a>
         </div>
       </div>
     </section>
