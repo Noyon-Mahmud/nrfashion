@@ -2605,7 +2605,7 @@ export default function StandardAdminDashboard() {
         </header>
 
         {/* 4. TAB WORKSPACES */}
-        <div className="p-4 sm:p-6 md:p-8 space-y-6 max-w-7xl w-full">
+        <div className="p-3 sm:p-5 lg:p-6 xl:p-8 space-y-6 w-full max-w-none">
           {/* TAB: INVENTORY & STOCK MATRIX */}
           {activeTab === "inventory" && (
             <div className="space-y-6">
@@ -4542,8 +4542,8 @@ export default function StandardAdminDashboard() {
                               </td>
 
                               {/* Payment & COD Amount */}
-                              <td className="py-3.5 px-4">
-                                <span className="px-2 py-0.5 rounded-full bg-stone-950 border border-stone-800 text-stone-300 text-[10px]">
+                              <td className="py-3.5 px-4 whitespace-nowrap">
+                                <span className="inline-block px-2.5 py-0.5 rounded-full bg-stone-950 border border-stone-800 text-stone-300 text-[10px] whitespace-nowrap">
                                   {o.paymentMethod}
                                 </span>
                                 {o.advancePaid > 0 ? (
