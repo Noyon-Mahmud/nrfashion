@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import {
+  ArrowLeft,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -145,27 +146,35 @@ export function HijabDetailModal({
   const whatsappMessage = `Assalamu Alaikum! I want to order "${product.name}" (Shade: ${selColor}, Size: ${selSize}, Qty: ${selQty}) — Total ৳${(activeUnitPrice * selQty).toLocaleString()}.`;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-2 sm:p-5 overflow-y-auto">
-      <div className="bg-[#FAF8F5] border border-[#C5A880]/50 rounded-xl w-full max-w-5xl max-h-[94vh] overflow-y-auto shadow-2xl">
-        {/* TOP BAR */}
-        <div className="sticky top-0 z-20 bg-[#FAF8F5]/95 backdrop-blur-xs border-b border-[#E7E2DA] px-4 sm:px-6 py-3 flex items-center justify-between">
-          <div className="text-[10px] uppercase tracking-[0.24em] text-[#9A7B4F] font-semibold">
-            {product.category} {product.subCategory ? `• ${product.subCategory}` : ""}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-full hover:bg-[#EBE5DC] text-[#1C1917] transition cursor-pointer"
-            aria-label="Close Product Showcase"
-          >
-            <X className="w-5 h-5" />
-          </button>
+    <div className="fixed inset-0 z-50 bg-white overflow-y-auto">
+      {/* FULL-PAGE STICKY TOP BAR */}
+      <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-xs border-b border-[#E7E2DA] px-4 sm:px-8 py-3 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={onClose}
+          className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] font-medium text-[#57534E] hover:text-[#1C1917] transition cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back to Collection</span>
+        </button>
+        <div className="hidden sm:block text-[10px] uppercase tracking-[0.24em] text-[#9A7B4F] font-semibold">
+          {product.category} {product.subCategory ? `• ${product.subCategory}` : ""}
         </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="p-1.5 rounded-full hover:bg-[#FAF8F5] text-[#57534E] hover:text-[#1C1917] transition cursor-pointer"
+          aria-label="Close Product Page"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
 
-        {/* MAIN 2-COLUMN EDITORIAL LAYOUT */}
-        <div className="p-4 sm:p-7 grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 items-start">
+      <div className="w-full max-w-7xl mx-auto">
+        {/* MAIN 2-COLUMN FULL-PAGE LAYOUT */}
+        <div className="p-4 sm:p-6 lg:p-8 grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-10 items-start">
           {/* LEFT: CLEAN PRODUCT IMAGE GALLERY */}
-          <div className="md:col-span-6 space-y-3">
+          <div className="md:col-span-5 space-y-3">
             <div
               onClick={() => setIsZoomed((z) => !z)}
               onMouseEnter={() => setIsZoomed(true)}
@@ -281,7 +290,7 @@ export function HijabDetailModal({
           </div>
 
           {/* RIGHT: LUXURY HIJAB SPECIFICATION & COLOR PANEL */}
-          <div className="md:col-span-6 space-y-5 text-xs">
+          <div className="md:col-span-7 space-y-5 text-xs">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[10px] uppercase tracking-[0.22em] text-[#9A7B4F] font-semibold">
