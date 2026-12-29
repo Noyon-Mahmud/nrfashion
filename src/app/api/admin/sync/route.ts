@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ensureDbReady, seedInitialData } from "@/lib/db";
+import { RowDataPacket } from "mysql2/promise";
+import { ensureDbReady, mapProductRow, seedInitialData } from "@/lib/db";
 
 export async function POST(req: NextRequest) {
   try {
@@ -12,6 +13,22 @@ export async function POST(req: NextRequest) {
     }
 
     if (type === "products" && Array.isArray(data)) {
+      if (data.length === 0) {
+        return NextResponse.json({ ok: false, skipped: "Refusing to wipe products with empty array" });
+      }
+      // Auto-snapshot current products into store_settings before updating
+      try {
+        const [prevRows] = await pool.query<RowDataPacket[]>(
+          "SELECT * FROM products ORDER BY sort_order ASC, id ASC"
+        );
+        if (prevRows.length > 0) {
+          await pool.query(
+            "INSERT INTO store_settings (setting_key, setting_value) VALUES ('products_last_backup_json', ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)",
+            [JSON.stringify(prevRows.map(mapProductRow))]
+          );
+        }
+      } catch {}
+
       await pool.query("DELETE FROM products");
       for (let i = 0; i < data.length; i++) {
         const p = data[i];

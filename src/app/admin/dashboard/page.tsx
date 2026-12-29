@@ -493,33 +493,8 @@ export default function StandardAdminDashboard() {
   // Mobile menu drawer
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  // Core Data States with LocalStorage Persistence
-  const [products, setProducts] = useState<Product[]>(() => {
-    if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("nr_products");
-      if (saved) {
-        try {
-          const parsed: Product[] = JSON.parse(saved);
-          const hasNewCatalog = parsed.some((p) => p.id.startsWith("NR-2"));
-          if (hasNewCatalog && parsed.length > 0) {
-            return parsed.map((p) => {
-              const def = DEFAULT_STORE_PRODUCTS.find((d) => d.id === p.id);
-              if (!def) return p;
-              const keepCustomImg = p.image && p.image.startsWith("data:");
-              return {
-                ...def,
-                ...p,
-                category: def.category,
-                subCategory: def.subCategory,
-                image: keepCustomImg ? p.image : def.image,
-              };
-            });
-          }
-        } catch {}
-      }
-    }
-    return INITIAL_PRODUCTS;
-  });
+  // Core Data States (Always hydrated from live MySQL — never overwrite DB from stale localStorage!)
+  const [products, setProducts] = useState<Product[]>([]);
 
   const [matrixStock, setMatrixStock] = useState<VariantMatrixItem[]>(() => {
     if (typeof window !== "undefined") {
@@ -1228,11 +1203,14 @@ export default function StandardAdminDashboard() {
             }
           }
           setTimeout(() => {
-            dbHydrated.current = true;
-          }, 0);
+            if (!cancelled) {
+              dbHydrated.current = true;
+            }
+          }, 350);
         }
       } catch {
-        dbHydrated.current = true;
+        // NEVER mark dbHydrated=true on failed bootstrap, otherwise stale state would overwrite MySQL!
+        dbHydrated.current = false;
       }
     })();
     return () => {
@@ -6763,6 +6741,14 @@ export default function StandardAdminDashboard() {
                         ["nr_products", "nr_matrix_stock", "nr_orders", "nr_customers", "nr_coupons", "nr_expenses", "nr_fabrics", "nr_batches", "nr_activity_logs", "nr_orders_migrated_v2"].forEach((k) =>
                           localStorage.removeItem(k)
                         );
+                        if (
+                          typeof window !== "undefined" &&
+                          !window.confirm(
+                            "সতর্কতা: Reset Demo Data ক্লিক করলে আপনার সব আপলোড করা প্রোডাক্ট ও অর্ডার মুছে যাবে! আপনি কি নিশ্চিত?"
+                          )
+                        ) {
+                          return;
+                        }
                         try {
                           await fetch("/api/admin/sync", {
                             method: "POST",
