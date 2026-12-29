@@ -374,6 +374,20 @@ async function createTables(pool: Pool): Promise<void> {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `);
 
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS admin_users (
+      id VARCHAR(32) PRIMARY KEY,
+      name VARCHAR(120) NOT NULL,
+      email VARCHAR(180) NOT NULL UNIQUE,
+      password_hash VARCHAR(255) NOT NULL,
+      role VARCHAR(40) NOT NULL DEFAULT 'Order Moderator',
+      permissions_json JSON NULL,
+      is_active TINYINT(1) NOT NULL DEFAULT 1,
+      last_login VARCHAR(64) NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `);
+
   const productCols: [string, string][] = [
     ["compare_at_price", "INT NULL"],
     ["discount_percent", "INT NULL"],

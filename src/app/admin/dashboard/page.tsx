@@ -79,10 +79,24 @@ function makeLogId(): string {
   return `LOG-${Date.now().toString().slice(-5)}`;
 }
 
+type AdminRole = "Super Admin" | "Owner" | "Order Moderator" | "Dispatch Staff";
+
 interface AdminSession {
+  id?: string;
   user: string;
   email: string;
   role: string;
+  permissions?: string[];
+}
+
+interface TeamMember {
+  id: string;
+  name: string;
+  email: string;
+  role: AdminRole;
+  permissions?: string[];
+  isActive: boolean;
+  lastLogin?: string;
 }
 
 // 1. PRODUCT
@@ -429,7 +443,7 @@ export default function StandardAdminDashboard() {
   const router = useRouter();
   const [session, setSession] = useState<AdminSession | null>(null);
   const [activeTab, setActiveTab] = useState<
-    "overview" | "best_sellers" | "inventory" | "products" | "categories" | "promo_banners" | "orders" | "customers" | "finance" | "production" | "coupons" | "reviews" | "settings"
+    "overview" | "best_sellers" | "inventory" | "products" | "categories" | "promo_banners" | "orders" | "customers" | "finance" | "production" | "coupons" | "reviews" | "team" | "settings"
   >("overview");
   const [adminTheme, setAdminTheme] = useState<"light" | "night">(() => {
     if (typeof window !== "undefined") {
@@ -445,8 +459,17 @@ export default function StandardAdminDashboard() {
     }
   };
 
-  // Staff Role Permission Switcher & Activity Audit Log
-  const [staffRole, setStaffRole] = useState<"Owner" | "Order Moderator" | "Dispatch Staff">("Owner");
+  // Staff Role Permission Switcher, Team Access Management & Activity Audit Log
+  const [staffRole, setStaffRole] = useState<AdminRole>("Super Admin");
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
+  const [teamLoading, setTeamLoading] = useState(false);
+  const [newStaffName, setNewStaffName] = useState("");
+  const [newStaffEmail, setNewStaffEmail] = useState("");
+  const [newStaffPassword, setNewStaffPassword] = useState("");
+  const [newStaffRole, setNewStaffRole] = useState<AdminRole>("Order Moderator");
+  const [newStaffPerms, setNewStaffPerms] = useState<string[]>([]);
+  const [resetPassMemberId, setResetPassMemberId] = useState<string | null>(null);
+  const [resetPassValue, setResetPassValue] = useState("");
   const [isActivityModalOpen, setIsActivityModalOpen] = useState(false);
   const [activityLogs, setActivityLogs] = useState<ActivityLogEntry[]>(() => {
     if (typeof window !== "undefined") {
@@ -725,11 +748,16 @@ export default function StandardAdminDashboard() {
     }
   };
 
-  // Delete Handlers
+  // Delete Handlers (Strict RBAC: Only Super Admin / Owner can delete live products)
   const handleDeleteProduct = (id: string, name: string) => {
+    if (staffRole !== "Super Admin" && staffRole !== "Owner") {
+      showToast("Permission denied: Only Super Admin or Owner can delete products.");
+      return;
+    }
     if (confirm(`Are you sure you want to delete "${name}" from catalog?`)) {
       setProducts(products.filter((p) => p.id !== id));
       showToast(`Deleted "${name}"`);
+      logActivity(`Deleted product "${name}" (${id})`);
     }
   };
 
@@ -1404,7 +1432,22 @@ export default function StandardAdminDashboard() {
         router.push("/admin/login");
       } else {
         try {
-          setSession(JSON.parse(raw));
+          const parsedSess = JSON.parse(raw) as AdminSession;
+          setSession(parsedSess);
+          const mappedRole: AdminRole =
+            parsedSess.role === "Owner & Super Admin" || parsedSess.role === "Super Admin"
+              ? "Super Admin"
+              : parsedSess.role === "Owner"
+              ? "Owner"
+              : parsedSess.role === "Dispatch Staff"
+              ? "Dispatch Staff"
+              : parsedSess.role === "Order Moderator"
+              ? "Order Moderator"
+              : "Super Admin";
+          setStaffRole(mappedRole);
+          if (mappedRole === "Dispatch Staff" || mappedRole === "Order Moderator") {
+            setActiveTab("orders");
+          }
         } catch {
           router.push("/admin/login");
         }
@@ -1412,6 +1455,101 @@ export default function StandardAdminDashboard() {
     }, 0);
     return () => clearTimeout(timer);
   }, [router]);
+
+  const loadTeamMembers = async () => {
+    setTeamLoading(true);
+    try {
+      const res = await fetch("/api/admin/team", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.members)) setTeamMembers(data.members);
+      }
+    } catch {} finally {
+      setTeamLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (session) {
+      loadTeamMembers();
+    }
+  }, [session]);
+
+  const handleCreateStaff = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newStaffName.trim() || !newStaffEmail.trim() || newStaffPassword.length < 6) {
+      showToast("Name, email & password (min 6 chars) required");
+      return;
+    }
+    try {
+      const res = await fetch("/api/admin/team", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newStaffName.trim(),
+          email: newStaffEmail.trim(),
+          password: newStaffPassword,
+          role: newStaffRole,
+          permissions: newStaffPerms.length > 0 ? newStaffPerms : undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || "Failed to add team member");
+        return;
+      }
+      setNewStaffName("");
+      setNewStaffEmail("");
+      setNewStaffPassword("");
+      setNewStaffPerms([]);
+      await loadTeamMembers();
+      showToast(`Added ${data.member.name} (${data.member.role})`);
+      logActivity(`Added team member ${data.member.name} as ${data.member.role}`);
+    } catch {
+      showToast("Failed to add team member");
+    }
+  };
+
+  const handleUpdateStaff = async (
+    id: string,
+    updates: { role?: AdminRole; isActive?: boolean; password?: string; permissions?: string[] }
+  ) => {
+    try {
+      const res = await fetch("/api/admin/team", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, ...updates }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || "Update failed");
+        return;
+      }
+      await loadTeamMembers();
+      showToast("Staff access updated!");
+    } catch {
+      showToast("Update failed");
+    }
+  };
+
+  const handleDeleteStaff = async (id: string, name: string) => {
+    if (!confirm(`Remove "${name}" from admin access?`)) return;
+    try {
+      const res = await fetch(`/api/admin/team?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || "Cannot remove member");
+        return;
+      }
+      await loadTeamMembers();
+      showToast(`Removed ${name}`);
+      logActivity(`Removed team member ${name}`);
+    } catch {
+      showToast("Failed to remove member");
+    }
+  };
 
   const handleLogout = () => {
     localStorage.removeItem("nr_admin_session");
@@ -2213,7 +2351,7 @@ export default function StandardAdminDashboard() {
   }
 
   interface NavItem {
-    id: "overview" | "best_sellers" | "inventory" | "products" | "categories" | "promo_banners" | "orders" | "customers" | "finance" | "production" | "coupons" | "reviews" | "settings";
+    id: "overview" | "best_sellers" | "inventory" | "products" | "categories" | "promo_banners" | "orders" | "customers" | "finance" | "production" | "coupons" | "reviews" | "team" | "settings";
     label: string;
     icon: React.ElementType;
     badge?: string | null;
@@ -2234,13 +2372,25 @@ export default function StandardAdminDashboard() {
     { id: "production", label: "Karigor & Production", icon: Scissors, count: batches.filter(b => b.status !== "Ready").length },
     { id: "coupons", label: "Coupons", icon: Tag },
     { id: "reviews", label: "Reviews", icon: Star, count: reviews.length },
+    { id: "team", label: "Team & Access", icon: ShieldCheck, count: teamMembers.length },
     { id: "settings", label: "Settings", icon: Settings },
   ];
 
+  const isRootSuperAdmin =
+    session?.role === "Owner & Super Admin" ||
+    session?.role === "Super Admin" ||
+    session?.email === "admin@nrfashionbd.com";
+
   const navItems = allNavItems.filter((item) => {
-    if (staffRole === "Owner") return true;
-    if (staffRole === "Order Moderator") return item.id !== "finance" && item.id !== "settings";
-    return item.id === "orders" || item.id === "inventory" || item.id === "production";
+    if (staffRole === "Super Admin") return true;
+    if (staffRole === "Owner") return item.id !== "team";
+    if (Array.isArray(session?.permissions) && session.permissions.length > 0) {
+      return session.permissions.includes(item.id);
+    }
+    if (staffRole === "Order Moderator") {
+      return ["overview", "orders", "customers", "reviews"].includes(item.id);
+    }
+    return ["orders", "inventory", "production"].includes(item.id);
   });
 
   return (
@@ -2393,22 +2543,26 @@ export default function StandardAdminDashboard() {
                 </span>
                 <select
                   value={staffRole}
+                  disabled={!isRootSuperAdmin}
                   onChange={(e) => {
-                    const nextRole = e.target.value as typeof staffRole;
+                    const nextRole = e.target.value as AdminRole;
                     setStaffRole(nextRole);
-                    if (nextRole === "Order Moderator" && (activeTab === "finance" || activeTab === "settings")) {
+                    if (nextRole === "Order Moderator" && !["overview", "orders", "customers", "reviews"].includes(activeTab)) {
                       setActiveTab("orders");
                     } else if (nextRole === "Dispatch Staff" && !["orders", "inventory", "production"].includes(activeTab)) {
                       setActiveTab("orders");
+                    } else if (nextRole === "Owner" && activeTab === "team") {
+                      setActiveTab("overview");
                     }
                     showToast(`Switched view to ${nextRole}`);
                     setIsMobileMenuOpen(false);
                   }}
-                  className="bg-transparent text-stone-100 font-medium focus:outline-none cursor-pointer"
+                  className="bg-transparent text-stone-100 font-medium focus:outline-none cursor-pointer disabled:opacity-75"
                 >
+                  <option value="Super Admin" className="bg-stone-950">Super Admin</option>
                   <option value="Owner" className="bg-stone-950">Owner</option>
-                  <option value="Order Moderator" className="bg-stone-950">Moderator</option>
-                  <option value="Dispatch Staff" className="bg-stone-950">Dispatch</option>
+                  <option value="Order Moderator" className="bg-stone-950">Order Moderator</option>
+                  <option value="Dispatch Staff" className="bg-stone-950">Dispatch Staff</option>
                 </select>
               </div>
 
@@ -2453,6 +2607,7 @@ export default function StandardAdminDashboard() {
               {activeTab === "production" && "Karigor Tailoring & Fabric Rolls"}
               {activeTab === "coupons" && "Discount Coupons & Promo Codes"}
               {activeTab === "reviews" && "Product Reviews & Ratings"}
+              {activeTab === "team" && "Super Admin • Team & Access Control"}
               {activeTab === "settings" && "Store & Delivery Charges"}
             </h2>
           </div>
@@ -2466,24 +2621,28 @@ export default function StandardAdminDashboard() {
               </span>
             )}
 
-            {/* Staff Role Switcher */}
+            {/* Staff Role Switcher (Super Admin can preview any role; staff locked to assigned role) */}
             <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-stone-900 border border-stone-800 text-[11px]">
               <UserCheck className="w-3.5 h-3.5 text-[#c5a880]" />
               <select
                 value={staffRole}
+                disabled={!isRootSuperAdmin}
                 onChange={(e) => {
-                  const nextRole = e.target.value as typeof staffRole;
+                  const nextRole = e.target.value as AdminRole;
                   setStaffRole(nextRole);
-                  if (nextRole === "Order Moderator" && (activeTab === "finance" || activeTab === "settings")) {
+                  if (nextRole === "Order Moderator" && !["overview", "orders", "customers", "reviews"].includes(activeTab)) {
                     setActiveTab("orders");
                   } else if (nextRole === "Dispatch Staff" && !["orders", "inventory", "production"].includes(activeTab)) {
                     setActiveTab("orders");
+                  } else if (nextRole === "Owner" && activeTab === "team") {
+                    setActiveTab("overview");
                   }
                   showToast(`Switched view to ${nextRole}`);
                 }}
-                className="bg-transparent text-stone-200 font-medium focus:outline-none cursor-pointer"
-                title="Switch Team Role Permission View"
+                className="bg-transparent text-stone-200 font-medium focus:outline-none cursor-pointer disabled:opacity-80"
+                title={isRootSuperAdmin ? "Switch Team Role Permission View" : "Assigned Staff Role"}
               >
+                <option value="Super Admin" className="bg-stone-950">Role: Super Admin</option>
                 <option value="Owner" className="bg-stone-950">Role: Owner</option>
                 <option value="Order Moderator" className="bg-stone-950">Role: Order Moderator</option>
                 <option value="Dispatch Staff" className="bg-stone-950">Role: Dispatch Staff</option>
@@ -6183,6 +6342,340 @@ export default function StandardAdminDashboard() {
                     </div>
                   ))
                 )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB: SUPER ADMIN TEAM & ROLE ACCESS CONTROL */}
+          {activeTab === "team" && staffRole === "Super Admin" && (
+            <div className="space-y-6">
+              {/* Role Summary Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <div className="p-4 rounded-2xl bg-white border border-sky-200 shadow-xs">
+                  <span className="text-[10px] uppercase tracking-wider font-semibold text-sky-700">
+                    Total Team Accounts
+                  </span>
+                  <div className="font-serif text-2xl font-bold text-slate-900 mt-1">
+                    {teamMembers.length}
+                  </div>
+                  <span className="text-[11px] text-slate-500">Active &amp; Suspended Staff</span>
+                </div>
+                <div className="p-4 rounded-2xl bg-white border border-amber-200 shadow-xs">
+                  <span className="text-[10px] uppercase tracking-wider font-semibold text-amber-700">
+                    Super Admins &amp; Owners
+                  </span>
+                  <div className="font-serif text-2xl font-bold text-slate-900 mt-1">
+                    {teamMembers.filter((m) => m.role === "Super Admin" || m.role === "Owner").length}
+                  </div>
+                  <span className="text-[11px] text-slate-500">Full System Access</span>
+                </div>
+                <div className="p-4 rounded-2xl bg-white border border-emerald-200 shadow-xs">
+                  <span className="text-[10px] uppercase tracking-wider font-semibold text-emerald-700">
+                    Order Moderators
+                  </span>
+                  <div className="font-serif text-2xl font-bold text-slate-900 mt-1">
+                    {teamMembers.filter((m) => m.role === "Order Moderator").length}
+                  </div>
+                  <span className="text-[11px] text-slate-500">Orders, Customers &amp; Reviews</span>
+                </div>
+                <div className="p-4 rounded-2xl bg-white border border-purple-200 shadow-xs">
+                  <span className="text-[10px] uppercase tracking-wider font-semibold text-purple-700">
+                    Dispatch Staff
+                  </span>
+                  <div className="font-serif text-2xl font-bold text-slate-900 mt-1">
+                    {teamMembers.filter((m) => m.role === "Dispatch Staff").length}
+                  </div>
+                  <span className="text-[11px] text-slate-500">Courier, Slip &amp; Stock Matrix</span>
+                </div>
+              </div>
+
+              {/* Add New Team Member Card */}
+              <form
+                onSubmit={handleCreateStaff}
+                className="p-5 sm:p-6 rounded-2xl bg-white border border-sky-200 shadow-xs space-y-4 text-xs"
+              >
+                <div className="flex items-center justify-between border-b border-sky-100 pb-3">
+                  <div>
+                    <h3 className="font-serif text-base font-semibold text-slate-900 flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-sky-600" />
+                      <span>নতুন অ্যাডমিন / স্টাফ যুক্ত করুন (Add Team Member &amp; Access)</span>
+                    </h3>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      স্টাফরা নিজেদের ইমেইল ও পাসওয়ার্ড দিয়ে `/admin/login`-এ লগইন করে শুধু অনুমোদিত সেকশন ব্যবহার করতে পারবে।
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block text-slate-700 font-medium mb-1">Staff Name *</label>
+                    <input
+                      type="text"
+                      required
+                      value={newStaffName}
+                      onChange={(e) => setNewStaffName(e.target.value)}
+                      placeholder="e.g. Rahim Moderator"
+                      className="w-full px-3 py-2 bg-slate-50 border border-sky-200 rounded-xl text-slate-900 focus:border-sky-500 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-700 font-medium mb-1">Login Email *</label>
+                    <input
+                      type="email"
+                      required
+                      value={newStaffEmail}
+                      onChange={(e) => setNewStaffEmail(e.target.value)}
+                      placeholder="staff@nrfashionbd.com"
+                      className="w-full px-3 py-2 bg-slate-50 border border-sky-200 rounded-xl text-slate-900 focus:border-sky-500 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-700 font-medium mb-1">Password (min 6) *</label>
+                    <input
+                      type="text"
+                      required
+                      minLength={6}
+                      value={newStaffPassword}
+                      onChange={(e) => setNewStaffPassword(e.target.value)}
+                      placeholder="e.g. nrstaff2026"
+                      className="w-full px-3 py-2 bg-slate-50 border border-sky-200 rounded-xl font-mono text-slate-900 focus:border-sky-500 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-700 font-medium mb-1">Assigned Role *</label>
+                    <select
+                      value={newStaffRole}
+                      onChange={(e) => setNewStaffRole(e.target.value as AdminRole)}
+                      className="w-full px-3 py-2 bg-slate-50 border border-sky-200 rounded-xl text-slate-900 font-medium focus:border-sky-500 focus:outline-none cursor-pointer"
+                    >
+                      <option value="Super Admin">Super Admin (Full Root)</option>
+                      <option value="Owner">Owner (Store Full)</option>
+                      <option value="Order Moderator">Order Moderator</option>
+                      <option value="Dispatch Staff">Dispatch Staff</option>
+                    </select>
+                  </div>
+                </div>
+
+                {(newStaffRole === "Order Moderator" || newStaffRole === "Dispatch Staff") && (
+                  <div className="p-3 rounded-xl bg-sky-50/70 border border-sky-200 space-y-2">
+                    <span className="text-[11px] font-semibold text-sky-900 block">
+                      Custom Section Access (ঐচ্ছিক — না দিলে রোলের ডিফল্ট অ্যাক্সেস পাবে):
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      {allNavItems
+                        .filter((i) => i.id !== "team" && i.id !== "settings")
+                        .map((item) => {
+                          const checked = newStaffPerms.includes(item.id);
+                          return (
+                            <label
+                              key={item.id}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] cursor-pointer transition ${
+                                checked
+                                  ? "bg-sky-600 text-white border-sky-600"
+                                  : "bg-white text-slate-700 border-sky-200 hover:border-sky-400"
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) =>
+                                  setNewStaffPerms((prev) =>
+                                    e.target.checked
+                                      ? [...prev, item.id]
+                                      : prev.filter((p) => p !== item.id)
+                                  )
+                                }
+                                className="hidden"
+                              />
+                              <span>{item.label}</span>
+                            </label>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-600 to-amber-500 text-white font-semibold hover:brightness-105 transition cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Create Staff Account</span>
+                  </button>
+                </div>
+              </form>
+
+              {/* Team Members List Table */}
+              <div className="rounded-2xl bg-white border border-sky-200 shadow-xs overflow-hidden text-xs">
+                <div className="px-5 py-3.5 border-b border-sky-100 flex items-center justify-between">
+                  <h3 className="font-serif text-base font-semibold text-slate-900">
+                    Registered Admin &amp; Staff Accounts
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={loadTeamMembers}
+                    className="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium cursor-pointer"
+                  >
+                    {teamLoading ? "Refreshing..." : "Refresh"}
+                  </button>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left min-w-[720px]">
+                    <thead className="bg-slate-50 border-b border-sky-100 text-[11px] uppercase tracking-wider text-slate-500">
+                      <tr>
+                        <th className="py-3 px-4 font-medium">Staff Name &amp; Email</th>
+                        <th className="py-3 px-4 font-medium">Role</th>
+                        <th className="py-3 px-4 font-medium">Status</th>
+                        <th className="py-3 px-4 font-medium">Last Login</th>
+                        <th className="py-3 px-4 font-medium text-right">Access Controls</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-sky-100">
+                      {teamMembers.map((m) => (
+                        <tr key={m.id} className="hover:bg-sky-50/40">
+                          <td className="py-3.5 px-4">
+                            <div className="font-semibold text-slate-900 flex items-center gap-1.5">
+                              <span>{m.name}</span>
+                              {m.id === "ADM-1" && (
+                                <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9px] font-bold uppercase">
+                                  Primary Root
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[11px] text-slate-500 font-mono">{m.email}</div>
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <select
+                              value={m.role}
+                              disabled={m.id === "ADM-1"}
+                              onChange={(e) =>
+                                handleUpdateStaff(m.id, { role: e.target.value as AdminRole })
+                              }
+                              className="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-sky-200 text-slate-800 font-medium cursor-pointer disabled:opacity-60"
+                            >
+                              <option value="Super Admin">Super Admin</option>
+                              <option value="Owner">Owner</option>
+                              <option value="Order Moderator">Order Moderator</option>
+                              <option value="Dispatch Staff">Dispatch Staff</option>
+                            </select>
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <button
+                              type="button"
+                              disabled={m.id === "ADM-1"}
+                              onClick={() => handleUpdateStaff(m.id, { isActive: !m.isActive })}
+                              className={`px-2.5 py-1 rounded-full text-[10px] font-semibold border cursor-pointer disabled:cursor-not-allowed ${
+                                m.isActive
+                                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                  : "bg-rose-50 text-rose-700 border-rose-200"
+                              }`}
+                            >
+                              {m.isActive ? "Active ✓" : "Suspended"}
+                            </button>
+                          </td>
+                          <td className="py-3.5 px-4 text-[11px] text-slate-500 font-mono">
+                            {m.lastLogin || "Never"}
+                          </td>
+                          <td className="py-3.5 px-4 text-right">
+                            <div className="flex items-center justify-end gap-1.5">
+                              {resetPassMemberId === m.id ? (
+                                <div className="flex items-center gap-1">
+                                  <input
+                                    type="text"
+                                    value={resetPassValue}
+                                    onChange={(e) => setResetPassValue(e.target.value)}
+                                    placeholder="New pass (6+)"
+                                    className="w-28 px-2 py-1 rounded border border-sky-300 text-[11px] font-mono"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (resetPassValue.length >= 6) {
+                                        handleUpdateStaff(m.id, { password: resetPassValue });
+                                        setResetPassMemberId(null);
+                                        setResetPassValue("");
+                                      } else {
+                                        showToast("Min 6 characters required");
+                                      }
+                                    }}
+                                    className="px-2 py-1 rounded bg-sky-600 text-white text-[10px] font-semibold cursor-pointer"
+                                  >
+                                    Save
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setResetPassMemberId(null);
+                                      setResetPassValue("");
+                                    }}
+                                    className="px-1.5 py-1 rounded bg-slate-200 text-slate-700 text-[10px] cursor-pointer"
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setResetPassMemberId(m.id);
+                                    setResetPassValue("");
+                                  }}
+                                  className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium cursor-pointer"
+                                >
+                                  Reset Pass
+                                </button>
+                              )}
+                              {m.id !== "ADM-1" && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteStaff(m.id, m.name)}
+                                  className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 cursor-pointer"
+                                  title="Delete Staff Account"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Role Permission Matrix Reference */}
+              <div className="p-5 rounded-2xl bg-white border border-sky-200 shadow-xs text-xs space-y-3">
+                <h4 className="font-serif text-sm font-semibold text-slate-900">
+                  Role Permission Matrix (কোন রোলের কী অ্যাক্সেস থাকবে)
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1">
+                    <div className="font-bold text-amber-900">Super Admin</div>
+                    <p className="text-[11px] text-slate-600">
+                      সব সেকশন + Staff Account তৈরি/বাতিল + Product/Settings ফুল অ্যাক্সেস।
+                    </p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-sky-50/70 border border-sky-200 space-y-1">
+                    <div className="font-bold text-sky-900">Owner</div>
+                    <p className="text-[11px] text-slate-600">
+                      Products, Orders, Finance, Customers ও Settings ফুল অ্যাক্সেস।
+                    </p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-1">
+                    <div className="font-bold text-emerald-900">Order Moderator</div>
+                    <p className="text-[11px] text-slate-600">
+                      Overview, Orders, Customers ও Reviews (Product Delete / Finance / Settings ব্লকড)।
+                    </p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-purple-50/70 border border-purple-200 space-y-1">
+                    <div className="font-bold text-purple-900">Dispatch Staff</div>
+                    <p className="text-[11px] text-slate-600">
+                      শুধু Orders &amp; Courier Booking, Slip Print, Inventory Matrix ও Production।
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
           )}

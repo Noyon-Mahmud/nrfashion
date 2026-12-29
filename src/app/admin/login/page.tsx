@@ -40,26 +40,36 @@ export default function AdminLoginPage() {
 
     setIsLoading(true);
 
-    setTimeout(() => {
-      const cleanEmail = email.trim().toLowerCase();
-      if (cleanEmail === "admin@nrfashionbd.com" && (password === "admin12345" || password === "admin123")) {
-        if (typeof window !== "undefined") {
-          localStorage.setItem(
-            "nr_admin_session",
-            JSON.stringify({
-              user: "Super Admin",
-              email: "admin@nrfashionbd.com",
-              role: "Owner & Super Admin",
-              loginTime: new Date().toISOString(),
-            })
-          );
-        }
-        router.push("/admin/dashboard");
-      } else {
+    try {
+      const res = await fetch("/api/admin/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.user) {
         setIsLoading(false);
-        setErrorMessage("Invalid credentials. Please click 1-Click Fill below.");
+        setErrorMessage(data.error || "Invalid credentials. Please check your email & password.");
+        return;
       }
-    }, 800);
+      if (typeof window !== "undefined") {
+        localStorage.setItem(
+          "nr_admin_session",
+          JSON.stringify({
+            id: data.user.id,
+            user: data.user.user,
+            email: data.user.email,
+            role: data.user.role,
+            permissions: data.user.permissions,
+            loginTime: new Date().toISOString(),
+          })
+        );
+      }
+      router.push("/admin/dashboard");
+    } catch {
+      setIsLoading(false);
+      setErrorMessage("Network error. Please try again.");
+    }
   };
 
   return (
