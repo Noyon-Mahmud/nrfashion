@@ -1329,7 +1329,7 @@ export default function StorefrontClient({
       />
 
       {/* FLOATING WHATSAPP + SHOPPING BAG STACK (RESPONSIVE ON ALL DEVICES) */}
-      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 flex flex-col items-end gap-2.5 sm:gap-3">
+      <div className="fixed bottom-20 right-3.5 lg:bottom-6 lg:right-6 z-40 flex flex-col items-end gap-2.5 sm:gap-3">
         {/* Floating WhatsApp Button (Number controlled from Admin Settings) */}
         <a
           href={formatBdWhatsAppUrl(
@@ -1356,11 +1356,11 @@ export default function StorefrontClient({
           </span>
         </a>
 
-        {/* FLOATING BOUTIQUE SHOPPING BAG TRIGGER */}
+        {/* FLOATING BOUTIQUE SHOPPING BAG TRIGGER (Desktop; mobile uses bottom nav Bag) */}
         <button
           type="button"
           onClick={() => setIsCartOpen(true)}
-          className="flex bg-[#1C1917] hover:bg-black text-[#FAF8F5] border border-[#B59461]/80 px-3.5 py-2.5 sm:px-5 sm:py-3 rounded-full shadow-2xl items-center gap-2.5 sm:gap-3 transition-all duration-300 transform hover:scale-105 active:scale-95 cursor-pointer group"
+          className="hidden lg:flex bg-[#1C1917] hover:bg-black text-[#FAF8F5] border border-[#B59461]/80 px-5 py-3 rounded-full shadow-2xl items-center gap-3 transition-all duration-300 transform hover:scale-105 active:scale-95 cursor-pointer group"
           title="Open Shopping Bag"
         >
           <div className="relative">
